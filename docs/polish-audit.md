@@ -509,8 +509,52 @@ Each phase lists its items, expected commits, verification and the named re-meas
 
 ## 9. Changed in Phase 2
 
-_To be filled per phase: commit list, items closed, snapshots re-recorded (with reason)._
+### Phase A: own-code quick wins (2026-10-21, 13 commits on `fable-experiment`)
+
+| # | Commit | Items | Snapshots |
+|---|---|---|---|
+| 1 | `e6cbaf15` test(ui): font-scale and narrow-width snapshot variants | §6.3 | +14 new (LargeFont / Narrow variants) |
+| 2 | `a1ff2c51` fix(credit-cards): keyboard insets on the edit screen and pay sheet | A-01 | none |
+| 3 | `56da50e5` feat(credit-cards): skeleton while the cards load, no summary without cards | A-16, A-25 | `accountTab creditCards empty` re-recorded (summary gone); +`cards loading` |
+| 4 | `322eb1c8` feat(credit-cards): progress while the card screens load, save and import | A-06, A-07 | +`edit loading`, +`details loading` |
+| 5 | `9c1f5eae` feat(credit-cards): feedback after pay, delete, reorder and copy | A-08, A-09 | none |
+| 6 | `8a28518e` fix(credit-cards): show secrets errors, CVV mask by network | A-10 | none |
+| 7 | `2cb1a055` fix(credit-cards): 48 dp touch targets and card semantics | A-03, A-04 | none (visual sizes kept; the swatch row is below the fold of `edit design colour`) |
+| 8 | `08232707` fix(credit-cards): translatable labels and descriptions | A-11 | 12 `edit *` re-recorded ("Network: VISA" → "Visa") |
+| 9 | `48e6df68` fix(ui): frosted panels consume taps and are read first | A-17 | none |
+| 10 | `ba1ed83d` style(accounts): header, badge, toolbar targets and breakdown fixes | A-18, A-19, A-20, A-23, C1-14, A-03 (toolbar) | all 16 `accountTab *` re-recorded (badge placement, thumb geometry; drawer ones also dot border + date case) |
+| 11 | `c8672e16` style(credit-cards): quick-action cells share the drawer width, 48 dp buttons | A-22, A-03 (grid) | `cards revealed` default + narrow re-recorded |
+| 12 | detekt fixes (formatting only) | | |
+| 13 | this document | | |
+
+Before/after images of every re-recorded snapshot: `extra/polish-diffs/phase-a/index.html` (gitignored; left = before, right = after, one folder per commit).
+
+**Closed:** A-01, A-03, A-04, A-06, A-07, A-08, A-09, A-10, A-11, A-16, A-17, A-18, A-19, A-20, A-22, A-23, A-25, C1-14. **Deferred:** A-02, A-05, A-12, A-13, A-14, A-15, A-21, A-24 (Phase G design calls, as agreed); §6.5 lint-baseline regeneration moved to Phase D.
+
+**Decisions and deviations from the plan**
+- Commits 4 and 5 of the plan were merged into one (the preview/snapshot files are shared).
+- The due-count badge no longer sits inline after the segment label (that forced "CREDIT CAR…" at font scale 1.3); it hangs off the label's top-right corner through a small measured layout (`BadgedLabel`) that pulls it in over the last letter when the half-pill is full, so it is never clipped. Visible at every font size; see the accounts deltas.
+- The segment thumb now spans its half exactly: the old `BoxWithConstraints` maths subtracted the pill padding twice (4 dp narrow, 8 dp short on the right). This changes every Accounts snapshot slightly.
+- Quick-action labels moved from a 10 sp override to the 12 sp caption token (A-22); the quick-action buttons are 40 dp circles inside 48 dp targets, each announcing its label (the label text is cleared from the semantics tree to avoid double reading).
+- The "Quick actions" accessibility action lives in `RevealableCard` and animates the drag state to its anchor (the reveal is drag-driven; setting the ViewModel flag would not slide the card), and the grid behind a closed card is cleared from the semantics tree.
+- Feedback uses the app's existing `Toaster` (no Snackbar infrastructure exists; adding one to the legacy tab would be a design change).
+- Not done: A-16 `animateContentSize`, A-04 `stateDescription`, A-22 `OpenFraction` below 360 dp (the narrow snapshot shows the grid fits), colour-swatch descriptions (colours have no names).
+- Coverage gap found: the `edit design colour`/`photo missing` snapshots render only the top of the form, so the design section is never pictured; a scrolled variant would make A-21 and the swatch targets visible.
+
+**Verification:** `:feature:credit-cards:testDebugUnitTest` (incl. new tests: failed payment keeps the sheet, toasts on success/delete/reorder, photoImporting reset, CvvMask), `:feature:accounts:testDebugUnitTest`, `verifyPaparazziDebug` for credit-cards, accounts and home, root `detekt`, `:app:assembleDebug`: all green at the last commit. The device checks (keyboard, toasts, TalkBack, header taps) are still to be done when the phone is attached.
 
 ## 10. Before/after measurements
 
-_To be filled per phase, using the same commands and scripts as §2 and §6._
+| Measurement (same scripts as §2/§6) | Before (f7f0bea6) | After Phase A |
+|---|---|---|
+| `IvyIcon(` calls in main source / with a real description | 69 / 2 | 67 / 2 (the two own-code decorative uses became `Icon(…, contentDescription = null)`; the rest are upstream) |
+| Hardcoded English `contentDescription` literals in own modules (`feature/credit-cards`, `feature/accounts`) | 4 | 0 (29 remain upstream: legacy-code 15, onboarding 6, contributors 4, releases 2, shared/ui 1, home/customer-journey 1) |
+| Files using `imePadding` | 0 | 2 |
+| Own-code touch targets below 48 dp (copy icon, reveal button, pill, toolbar icons, swatches, quick actions) | 6 kinds | 0 |
+| Own-code screens with a loading state | 0 of 4 | 4 of 4 (cards segment, edit, details, payments) |
+| Own-code actions with feedback (pay, mark-as-paid, delete, reorder, copy) | 0 of 5 | 5 of 5 |
+| Paparazzi snapshots (credit-cards / accounts / total) | 28 / 12 / 82 | 44 / 16 / 102 (font-scale 1.3 and 360 dp variants, loading states) |
+| Snapshot device configs | 1 (Pixel 6 Pro) | 3 (+ font scale 1.3, + 360 dp Nexus 5) |
+| `EXPLAIN QUERY PLAN` SCAN / SEARCH | 55 / 20 | unchanged (Phase C/E) |
+| Debug APK file / download size | 96.4 MB / 29.9 MB | unchanged (Phase F) |
+| Device numbers (cold start, jank, memory) | not measured (no device) | not measured (no device) |
