@@ -1,6 +1,7 @@
 package com.ivy.ui.haze
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -58,7 +60,8 @@ fun frostedGlassStyle(background: Color, tint: Color): HazeStyle = HazeDefaults.
 /**
  * Paints this node as a frosted panel over the content recorded by [state]'s `haze` source
  * (which must be drawn before this node), with [hairline] on one edge. When [inspectionScrim]
- * is given (previews, screenshot tests) a plain scrim replaces the blur.
+ * is given (previews, screenshot tests) a plain scrim replaces the blur. The panel swallows taps
+ * on its empty areas, so nothing scrolled underneath the glass can be hit through it.
  */
 fun Modifier.frostedPanel(
     state: HazeState,
@@ -66,7 +69,9 @@ fun Modifier.frostedPanel(
     inspectionScrim: Color?,
 ): Modifier {
     val backdrop = if (inspectionScrim != null) background(inspectionScrim) else hazeChild(state = state)
-    return backdrop.drawBehind {
+    return backdrop
+        .pointerInput(Unit) { detectTapGestures { /* consumed: the content under the panel never sees it */ } }
+        .drawBehind {
         val y = if (hairline.edge == HairlineEdge.Top) 0f else size.height
         drawLine(
             color = hairline.color,

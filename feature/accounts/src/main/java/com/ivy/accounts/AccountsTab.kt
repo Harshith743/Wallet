@@ -86,6 +86,7 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.a11y.readFirst
 import com.ivy.ui.haze.FrostedGlassDefaults
 import com.ivy.ui.haze.FrostedHeaderScaffold
 import com.ivy.ui.haze.HairlineEdge
@@ -768,6 +769,7 @@ private fun ToolbarOverlay(
     AccountsHeaderToolbar(
         modifier = Modifier
             .frostedPanel(state = hazeState, hairline = hairline, inspectionScrim = inspectionScrim)
+            .readFirst()
             .statusBarsPadding(),
         segment = segment,
         showReorder = segment == AccountsSegment.ACCOUNTS || creditCardsState.cards.size > 1,

@@ -54,6 +54,7 @@ import com.ivy.legacy.utils.verticalSwipeListener
 import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.a11y.readFirst
 import com.ivy.ui.haze.FrostedGlassDefaults
 import com.ivy.ui.haze.FrostedHeaderScaffold
 import com.ivy.ui.haze.HairlineEdge
@@ -152,6 +153,7 @@ fun BoxWithConstraintsScope.HomeUi(
             HomeHeader(
                 modifier = Modifier
                     .frostedPanel(state = homeHazeState, hairline = headerHairline, inspectionScrim = inspectionScrim)
+                    .readFirst()
                     .statusBarsPadding(),
                 expanded = uiState.expanded,
                 name = uiState.name,
