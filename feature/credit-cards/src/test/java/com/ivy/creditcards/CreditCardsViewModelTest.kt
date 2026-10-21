@@ -3,6 +3,7 @@ package com.ivy.creditcards
 import arrow.core.Either
 import arrow.core.Some
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.Toaster
 import com.ivy.creditcards.model.CreditCardUiMapper
 import com.ivy.creditcards.model.StatementLabelMapper
 import com.ivy.creditcards.session.AccountsSegmentSession
@@ -25,8 +26,10 @@ import com.ivy.domain.model.StatementDates
 import com.ivy.domain.model.StatementStatus
 import com.ivy.domain.usecase.creditcard.CreditCardsOverview
 import com.ivy.domain.usecase.creditcard.CreditCardsOverviewUseCase
+import com.ivy.domain.usecase.creditcard.CreditCardPaymentError
 import com.ivy.domain.usecase.creditcard.DeleteCreditCardUseCase
 import com.ivy.domain.usecase.creditcard.RecordCreditCardPaymentUseCase
+import com.ivy.ui.R
 import com.ivy.ui.testing.ComposeViewModelTest
 import com.ivy.ui.testing.runTest
 import io.kotest.matchers.shouldBe
@@ -48,6 +51,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
     private val accountRepository = mockk<AccountRepository>()
     private val currencyRepository = mockk<CurrencyRepository>()
     private val session = AccountsSegmentSession()
+    private val toaster = mockk<Toaster>(relaxed = true)
 
     private val inr = AssetCode.unsafe("INR")
     private val firstId = AccountId(UUID.randomUUID())
@@ -77,6 +81,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
             currencyRepository = currencyRepository,
             uiMapper = CreditCardUiMapper(StatementLabelMapper(), CardSkinResolver(FakeCardSkinImageStore())),
             session = session,
+            toaster = toaster,
             dataObserver = DataObserver(),
             dispatchers = TestDispatchersProvider,
         )
@@ -179,7 +184,25 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
         }
         coVerify {
             recordPaymentUseCase.record(firstId, PositiveDouble.unsafe(500.0), bankId, null, "part payment")
+            toaster.show(R.string.payment_recorded_opening_upi)
         }
+    }
+
+    @Test
+    fun `a failed payment keeps the sheet open with an error and no toast`() {
+        coEvery { recordPaymentUseCase.record(any(), any(), any(), any(), any()) } returns
+            Either.Left(CreditCardPaymentError.PaidFromAccountNotFound)
+
+        viewModel.runTest(
+            events = listOf(CreditCardsUiEvent.MarkAsPaidClick(firstId), CreditCardsUiEvent.PaySheetConfirm)
+        ) {
+            paySheet?.submitError shouldBe true
+            pendingUpi shouldBe null
+        }
+        viewModel.runTest(events = listOf(CreditCardsUiEvent.PaySheetAmountChange("1"))) {
+            paySheet?.submitError shouldBe false
+        }
+        coVerify(exactly = 0) { toaster.show(any<Int>(), any()) }
     }
 
     @Test
@@ -189,7 +212,10 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
         ) {
             deleteConfirmCardId shouldBe null
         }
-        coVerify { deleteCreditCardUseCase.delete(firstId) }
+        coVerify {
+            deleteCreditCardUseCase.delete(firstId)
+            toaster.show(R.string.card_deleted)
+        }
     }
 
     @Test
@@ -211,6 +237,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
             accountRepository.saveMany(
                 listOf(second.copy(orderNum = 6.0), first.copy(orderNum = 7.0))
             )
+            toaster.show(R.string.order_saved)
         }
     }
 

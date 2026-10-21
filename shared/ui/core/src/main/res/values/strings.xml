@@ -598,6 +598,12 @@
     <string name="upi_id_short">UPI id</string>
     <string name="no_payments_yet">No repayments recorded yet</string>
     <string name="card_not_found">This card no longer exists</string>
+    <string name="payment_recorded">Payment recorded</string>
+    <string name="payment_recorded_opening_upi">Payment recorded. Opening your UPI app…</string>
+    <string name="error_payment_failed">Couldn\'t record the payment. Try again.</string>
+    <string name="card_deleted">Card deleted</string>
+    <string name="order_saved">Order saved</string>
+    <string name="card_number_copied">Card number copied</string>
     <string name="delete_credit_card_title">Delete card?</string>
     <string name="delete_credit_card_description">\"%1$s\" and all its transactions, including repayments, will be deleted.</string>
     <string name="credit_card_repayment_title">%1$s Credit card repayment</string>

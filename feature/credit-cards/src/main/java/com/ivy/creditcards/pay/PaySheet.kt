@@ -71,6 +71,14 @@ fun PaySheet(
                 label = { Text(stringResource(R.string.payment_note)) },
                 singleLine = true,
             )
+            if (sheet.submitError) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.error_payment_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Spacer(Modifier.height(24.dp))
             Button(
                 modifier = Modifier.fillMaxWidth(),

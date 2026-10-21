@@ -37,6 +37,8 @@ data class PaySheetUi(
     val note: String,
     val amountError: Boolean,
     val accountError: Boolean,
+    /** Recording the payment failed; the sheet stays open so the user can retry. */
+    val submitError: Boolean,
 )
 
 sealed interface CreditCardsUiEvent {

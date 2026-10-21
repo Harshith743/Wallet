@@ -30,10 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +41,7 @@ import com.ivy.creditcards.model.CreditCardUi
 import com.ivy.creditcards.model.PaymentUi
 import com.ivy.creditcards.ui.CardFaceSecrets
 import com.ivy.creditcards.ui.CreditCardFace
+import com.ivy.creditcards.ui.copySensitiveText
 import com.ivy.creditcards.ui.PaymentRow
 import com.ivy.creditcards.ui.isOverdue
 import com.ivy.creditcards.ui.text
@@ -161,7 +161,8 @@ private fun SecretsFace(
     state: CreditCardDetailsUiState,
     onToggleReveal: () -> Unit,
 ) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val clipLabel = stringResource(R.string.card_number)
     Column {
         CreditCardFace(
             card = card,
@@ -171,7 +172,11 @@ private fun SecretsFace(
                 cvvText = state.cvvText ?: MaskedCvv,
                 revealed = state.revealed,
                 onToggleReveal = onToggleReveal,
-                onCopyNumber = { state.fullNumberText?.let { clipboard.setText(AnnotatedString(it)) } },
+                onCopyNumber = {
+                    state.fullNumberText?.let {
+                        context.copySensitiveText(label = clipLabel, text = it, confirmation = R.string.card_number_copied)
+                    }
+                },
             ),
         )
         if (state.secretsMissing) {

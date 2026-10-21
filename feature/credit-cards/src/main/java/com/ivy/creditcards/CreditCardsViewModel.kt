@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.creditcards.model.AccountChipUi
 import com.ivy.creditcards.model.CreditCardUi
@@ -28,6 +29,7 @@ import com.ivy.domain.usecase.creditcard.RecordCreditCardPaymentUseCase
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.format
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.ui.money.currencySymbol
 import com.ivy.wallet.ui.theme.toComposeColor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,6 +50,7 @@ class CreditCardsViewModel @Inject constructor(
     private val currencyRepository: CurrencyRepository,
     private val uiMapper: CreditCardUiMapper,
     private val session: AccountsSegmentSession,
+    private val toaster: Toaster,
     private val dataObserver: DataObserver,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<CreditCardsUiState, CreditCardsUiEvent>() {
@@ -123,14 +126,14 @@ class CreditCardsViewModel @Inject constructor(
     private suspend fun onPaySheetEvent(event: CreditCardsUiEvent.PaySheetEvent) {
         when (event) {
             is CreditCardsUiEvent.PaySheetAmountChange -> updateSheet {
-                copy(amountText = event.text, amountError = false)
+                copy(amountText = event.text, amountError = false, submitError = false)
             }
 
             is CreditCardsUiEvent.PaySheetAccountSelect -> updateSheet {
-                copy(selectedAccountId = event.id, accountError = false)
+                copy(selectedAccountId = event.id, accountError = false, submitError = false)
             }
 
-            is CreditCardsUiEvent.PaySheetNoteChange -> updateSheet { copy(note = event.note) }
+            is CreditCardsUiEvent.PaySheetNoteChange -> updateSheet { copy(note = event.note, submitError = false) }
             CreditCardsUiEvent.PaySheetConfirm -> confirmPayment()
             CreditCardsUiEvent.PaySheetDismiss -> paySheet = null
         }
@@ -185,6 +188,7 @@ class CreditCardsViewModel @Inject constructor(
             note = "",
             amountError = false,
             accountError = false,
+            submitError = false,
         )
     }
 
@@ -206,18 +210,23 @@ class CreditCardsViewModel @Inject constructor(
             paidFromAccountId = paidFrom,
             paidAt = null,
             note = sheet.note.takeIf { it.isNotBlank() },
-        ).onRight {
-            if (sheet.launchUpi) {
-                pendingUpi = UpiPaymentRequest(
-                    payeeVpa = sheet.payeeVpa,
-                    payeeName = sheet.cardName,
-                    amount = amount.value,
-                    note = sheet.note,
-                )
-            }
-        }
-        paySheet = null
-        load()
+        ).fold(
+            // The sheet stays open with the error so nothing typed is lost
+            ifLeft = { paySheet = sheet.copy(submitError = true) },
+            ifRight = {
+                paySheet = null
+                if (sheet.launchUpi) {
+                    pendingUpi = UpiPaymentRequest(
+                        payeeVpa = sheet.payeeVpa,
+                        payeeName = sheet.cardName,
+                        amount = amount.value,
+                        note = sheet.note,
+                    )
+                }
+                load()
+                toaster.show(if (sheet.launchUpi) R.string.payment_recorded_opening_upi else R.string.payment_recorded)
+            },
+        )
     }
 
     /**
@@ -233,7 +242,10 @@ class CreditCardsViewModel @Inject constructor(
         val reordered = orderedIds.mapIndexedNotNull { index, id ->
             byId[id]?.copy(orderNum = base + index)
         }
-        if (reordered.isNotEmpty()) accountRepository.saveMany(reordered)
+        if (reordered.isNotEmpty()) {
+            accountRepository.saveMany(reordered)
+            toaster.show(R.string.order_saved)
+        }
         load()
     }
 
@@ -243,5 +255,6 @@ class CreditCardsViewModel @Inject constructor(
         deleteCreditCardUseCase.delete(id)
         if (session.activeCreditCardId == id) session.activeCreditCardId = null
         load()
+        toaster.show(R.string.card_deleted)
     }
 }
