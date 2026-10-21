@@ -8,6 +8,7 @@ import com.ivy.creditcards.preview.CreditCardsContentUiTest
 import com.ivy.creditcards.preview.EditCreditCardUiTest
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
+import com.ivy.ui.testing.ScreenshotConfig
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -86,5 +87,32 @@ class CreditCardsPaparazziTest(
     @Test
     fun `snapshot details more`() {
         snapshot(theme) { CreditCardDetailsUiTest(dark = dark, revealed = false, moreExpanded = true) }
+    }
+
+    @Test
+    fun `snapshot cards collapsed large font`() {
+        snapshot(theme, ScreenshotConfig.LargeFont) { CreditCardsContentUiTest(dark = dark, expanded = false) }
+    }
+
+    @Test
+    fun `snapshot cards collapsed narrow`() {
+        snapshot(theme, ScreenshotConfig.Narrow) { CreditCardsContentUiTest(dark = dark, expanded = false) }
+    }
+
+    @Test
+    fun `snapshot cards revealed narrow`() {
+        snapshot(theme, ScreenshotConfig.Narrow) {
+            CreditCardsContentUiTest(dark = dark, expanded = false, revealed = true)
+        }
+    }
+
+    @Test
+    fun `snapshot edit add large font`() {
+        snapshot(theme, ScreenshotConfig.LargeFont) { EditCreditCardUiTest(dark = dark, isEdit = false) }
+    }
+
+    @Test
+    fun `snapshot details hidden large font`() {
+        snapshot(theme, ScreenshotConfig.LargeFont) { CreditCardDetailsUiTest(dark = dark, revealed = false) }
     }
 }
