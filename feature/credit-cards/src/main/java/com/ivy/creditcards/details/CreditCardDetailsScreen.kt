@@ -175,7 +175,11 @@ private fun SecretsFace(
                 onToggleReveal = onToggleReveal,
                 onCopyNumber = {
                     state.fullNumberText?.let {
-                        context.copySensitiveText(label = clipLabel, text = it, confirmation = R.string.card_number_copied)
+                        context.copySensitiveText(
+                            label = clipLabel,
+                            text = it,
+                            confirmation = R.string.card_number_copied,
+                        )
                     }
                 },
             ),

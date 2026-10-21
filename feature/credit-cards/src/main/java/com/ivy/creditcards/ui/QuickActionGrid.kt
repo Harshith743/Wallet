@@ -44,7 +44,7 @@ data class QuickActionCallbacks(
 )
 
 private val ButtonSize: Dp = 40.dp
-private val LabelMaxLines = 2
+private const val LabelMaxLines = 2
 
 /**
  * The 2 x 3 grid of circular actions revealed behind a swiped card. The three cells of a row

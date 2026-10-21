@@ -54,6 +54,7 @@ private val ToolbarVerticalPadding = 4.dp
 private val ToolbarIconClickPadding = 12.dp
 private val BadgeSize = 16.dp
 private val BadgeHorizontalPadding = 4.dp
+
 // The badge hangs off the label's top-right corner, just touching the last letter
 private val BadgeOverhangX = 14.dp
 private val BadgeOverhangY = 6.dp
