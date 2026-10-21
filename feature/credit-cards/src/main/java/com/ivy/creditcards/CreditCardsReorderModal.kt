@@ -14,6 +14,7 @@ import com.ivy.creditcards.ui.ReorderableCard
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
+import com.ivy.wallet.ui.theme.dynamicContrast
 import kotlinx.collections.immutable.ImmutableList
 import java.util.UUID
 
@@ -50,7 +51,7 @@ internal fun BoxScope.CreditCardsReorderModal(
                 .padding(vertical = 8.dp),
             text = "${item.name} •• ${item.last4}",
             style = UI.typo.b1.style(
-                color = item.color,
+                color = item.color.dynamicContrast(),
                 fontWeight = FontWeight.Bold,
             ),
         )

@@ -344,7 +344,7 @@ private fun HeaderSummary(
                         HeaderBreakdownRow(
                             title = card.name,
                             amountText = card.dueText,
-                            subtitle = "•• ${card.last4} · ${card.statement.text().lowercase()}",
+                            subtitle = "•• ${card.last4} · ${card.statement.text()}",
                             color = card.color,
                         )
                     }

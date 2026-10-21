@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -71,6 +72,8 @@ fun HeaderBreakdownRow(
                     .size(10.dp)
                     .clip(CircleShape)
                     .background(color)
+                    // Dark card colours would vanish on a dark background
+                    .border(1.dp, UI.colors.medium, CircleShape)
             )
             Spacer(Modifier.width(8.dp))
         }

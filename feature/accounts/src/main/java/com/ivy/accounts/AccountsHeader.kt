@@ -1,21 +1,19 @@
 package com.ivy.accounts
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,11 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivy.creditcards.session.AccountsSegment
@@ -41,13 +43,21 @@ import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.CircleButtonFilled
 import com.ivy.wallet.ui.theme.components.IvyIcon
 
-private val ToolbarHorizontalPadding = 16.dp
+// 48 dp side buttons (24 dp icon + 12 dp click padding each side) in a 56 dp toolbar; the icon
+// centres and the pill width are the same as with the earlier 40 dp buttons
+private val ToolbarHorizontalPadding = 12.dp
 private val PillHeight = 40.dp
 private val PillPadding = 4.dp
-private val SideButtonSpace = 40.dp
-private val SideButtonGap = 8.dp
-private val ToolbarVerticalPadding = 8.dp
+private val SideButtonSpace = 48.dp
+private val SideButtonGap = 4.dp
+private val ToolbarVerticalPadding = 4.dp
+private val ToolbarIconClickPadding = 12.dp
 private val BadgeSize = 16.dp
+private val BadgeHorizontalPadding = 4.dp
+// The badge hangs off the label's top-right corner, just touching the last letter
+private val BadgeOverhangX = 14.dp
+private val BadgeOverhangY = 6.dp
+private const val ThumbFraction = 0.5f
 private val CaptionLetterSpacing = 2.sp
 private const val ChevronOpenRotation = 180f
 
@@ -114,6 +124,7 @@ private fun ToolbarIcon(
         contentDescription = contentDescription,
         backgroundColor = Color.Transparent,
         tint = UI.colors.pureInverse,
+        clickAreaPadding = ToolbarIconClickPadding,
         onClick = onClick,
     )
 }
@@ -125,23 +136,25 @@ private fun SegmentPillToggle(
     onSegmentSelect: (AccountsSegment) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(
+    // 0 = thumb under ACCOUNTS, 1 = under CREDIT CARDS; read in the layer so the toggle never recomposes
+    val thumbPosition = animateFloatAsState(
+        targetValue = if (segment == AccountsSegment.CREDIT_CARDS) 1f else 0f,
+        label = "segment_thumb",
+    )
+    Box(
         modifier = modifier
-            .height(PillHeight)
+            // The labels set the height (large fonts grow the pill), never less than PillHeight
+            .heightIn(min = PillHeight)
+            .height(IntrinsicSize.Min)
             .clip(UI.shapes.rFull)
             .background(UI.colors.medium)
             .padding(PillPadding)
     ) {
-        val segmentWidth = (maxWidth - PillPadding * 2) / 2
-        val thumbOffset by animateDpAsState(
-            targetValue = if (segment == AccountsSegment.CREDIT_CARDS) segmentWidth else 0.dp,
-            label = "segment_thumb",
-        )
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
-                .width(segmentWidth)
+                .fillMaxWidth(fraction = ThumbFraction)
                 .fillMaxHeight()
+                .graphicsLayer { translationX = size.width * thumbPosition.value }
                 .clip(UI.shapes.rFull)
                 .background(UI.colors.pure)
         )
@@ -180,18 +193,52 @@ private fun SegmentLabel(
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = text.uppercase(),
-            style = UI.typo.c.style(
-                color = if (selected) UI.colors.pureInverse else UI.colors.gray,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-            ).copy(letterSpacing = 1.sp),
-            maxLines = 1,
-        )
-        if (badgeCount > 0) {
-            Spacer(Modifier.width(4.dp))
-            CountBadge(count = badgeCount)
+        // The badge hangs off the label's corner instead of taking label width, so the label keeps
+        // its full width at large font sizes; a label that still does not fit ends in an ellipsis
+        BadgedLabel(
+            modifier = Modifier.weight(1f, fill = false),
+            badgeCount = badgeCount,
+        ) {
+            Text(
+                text = text.uppercase(),
+                style = UI.typo.c.style(
+                    color = if (selected) UI.colors.pureInverse else UI.colors.gray,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                ).copy(letterSpacing = 1.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * [label] with the count badge hanging off its top-right corner. The badge is placed outside
+ * the label when there is room and pulled in over the last letters when there is not, so it is
+ * never clipped by the pill.
+ */
+@Composable
+private fun BadgedLabel(
+    badgeCount: Int,
+    modifier: Modifier = Modifier,
+    label: @Composable () -> Unit,
+) {
+    Layout(
+        contents = listOf(label, { if (badgeCount > 0) CountBadge(count = badgeCount) }),
+        modifier = modifier,
+    ) { (labelMeasurables, badgeMeasurables), constraints ->
+        val labelPlaceable = labelMeasurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val badgePlaceable = badgeMeasurables.firstOrNull()?.measure(Constraints())
+        val overhangX = BadgeOverhangX.roundToPx()
+        val width = if (badgePlaceable == null) {
+            labelPlaceable.width
+        } else {
+            (labelPlaceable.width + overhangX).coerceAtMost(constraints.maxWidth)
+        }
+        layout(width, labelPlaceable.height) {
+            labelPlaceable.place(0, 0)
+            badgePlaceable?.place(x = width - badgePlaceable.width, y = -BadgeOverhangY.roundToPx())
         }
     }
 }
@@ -203,9 +250,11 @@ private fun CountBadge(
 ) {
     Box(
         modifier = modifier
-            .size(BadgeSize)
-            .clip(CircleShape)
+            // A circle for one digit, a pill for two
+            .defaultMinSize(minWidth = BadgeSize, minHeight = BadgeSize)
+            .clip(UI.shapes.rFull)
             .background(Red)
+            .padding(horizontal = BadgeHorizontalPadding)
             .testTag("due_badge"),
         contentAlignment = Alignment.Center,
     ) {
