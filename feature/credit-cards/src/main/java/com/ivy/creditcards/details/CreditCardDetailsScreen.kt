@@ -87,7 +87,10 @@ fun CreditCardDetailsUi(
                 actions = {
                     if (card != null) {
                         IconButton(onClick = { nav.navigateTo(EditCreditCardScreen(cardId = card.id.value)) }) {
-                            Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = "edit")
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = stringResource(R.string.edit),
+                            )
                         }
                     }
                 },

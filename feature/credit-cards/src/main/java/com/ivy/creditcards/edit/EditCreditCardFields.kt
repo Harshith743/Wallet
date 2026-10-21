@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.ivy.creditcards.model.label
 import com.ivy.creditcards.skin.CardSkinUi
 import com.ivy.creditcards.skin.brush
 import com.ivy.data.model.CardNetwork
@@ -168,12 +169,12 @@ private fun NetworkChip(
     var menuOpen by remember { mutableStateOf(false) }
     AssistChip(
         onClick = { menuOpen = true },
-        label = { Text("${stringResource(R.string.network)}: ${state.network.name}") },
+        label = { Text("${stringResource(R.string.network)}: ${state.network.label()}") },
     )
     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
         CardNetwork.entries.forEach { network ->
             DropdownMenuItem(
-                text = { Text(network.name) },
+                text = { Text(network.label()) },
                 onClick = {
                     menuOpen = false
                     onEvent(EditCreditCardUiEvent.NetworkOverride(network))

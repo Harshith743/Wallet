@@ -76,7 +76,7 @@ fun AccountsHeaderToolbar(
                 ToolbarIcon(
                     modifier = Modifier.testTag("reorder_button"),
                     icon = R.drawable.ic_reorder,
-                    contentDescription = "reorder",
+                    contentDescription = stringResource(R.string.reorder),
                     onClick = onReorderClick,
                 )
             }
@@ -93,7 +93,7 @@ fun AccountsHeaderToolbar(
             ToolbarIcon(
                 modifier = Modifier.testTag("settings_button"),
                 icon = R.drawable.ic_settings,
-                contentDescription = "settings",
+                contentDescription = stringResource(R.string.settings),
                 onClick = onSettingsClick,
             )
         }

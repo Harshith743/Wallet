@@ -608,6 +608,7 @@
     <string name="card_face_description">%1$s, %2$s due, %3$s</string>
     <string name="quick_actions">Quick actions</string>
     <string name="hide_quick_actions">Hide quick actions</string>
+    <string name="network_unknown">Other</string>
     <string name="delete_credit_card_title">Delete card?</string>
     <string name="delete_credit_card_description">\"%1$s\" and all its transactions, including repayments, will be deleted.</string>
     <string name="credit_card_repayment_title">%1$s Credit card repayment</string>
