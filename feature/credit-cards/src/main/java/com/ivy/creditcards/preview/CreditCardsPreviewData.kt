@@ -101,6 +101,7 @@ object CreditCardsPreviewData {
     fun cardsState(
         cards: ImmutableList<CreditCardUi> = this.cards,
         revealedCardId: AccountId? = null,
+        loading: Boolean = false,
     ): CreditCardsUiState = CreditCardsUiState(
         cards = cards,
         activeCardId = cards.firstOrNull()?.id,
@@ -111,7 +112,7 @@ object CreditCardsPreviewData {
         deleteConfirmCardId = null,
         pendingUpi = null,
         reorderVisible = false,
-        loading = false,
+        loading = loading,
     )
 
     fun editState(

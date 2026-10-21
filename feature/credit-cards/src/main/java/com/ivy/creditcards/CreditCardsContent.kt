@@ -19,6 +19,7 @@ import com.ivy.creditcards.pay.PaySheet
 import com.ivy.creditcards.pay.launchUpiPayment
 import com.ivy.creditcards.ui.CardStack
 import com.ivy.creditcards.ui.CardStackCallbacks
+import com.ivy.creditcards.ui.CardStackSkeleton
 import com.ivy.creditcards.ui.CreditCardsEmptyState
 import com.ivy.creditcards.ui.QuickActionCallbacks
 import com.ivy.data.model.AccountId
@@ -39,8 +40,8 @@ data class CreditCardsNavigation(
 )
 
 /**
- * The Credit Cards segment of the Accounts tab: empty state, or the card stack whose
- * cards reveal a quick-action grid when swiped left.
+ * The Credit Cards segment of the Accounts tab: a skeleton while loading, the empty state,
+ * or the card stack whose cards reveal a quick-action grid when swiped left.
  */
 @Composable
 fun CreditCardsContent(
@@ -51,7 +52,7 @@ fun CreditCardsContent(
     modifier: Modifier = Modifier,
 ) {
     when {
-        state.loading && state.cards.isEmpty() -> Unit
+        state.loading && state.cards.isEmpty() -> CardStackSkeleton(modifier = modifier)
         state.cards.isEmpty() -> CreditCardsEmptyState(onAddCard = navigation.onAddCard, modifier = modifier)
         else -> CardStack(
             cards = state.cards,

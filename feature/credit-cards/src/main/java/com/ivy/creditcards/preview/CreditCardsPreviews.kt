@@ -36,8 +36,9 @@ fun CreditCardsContentUiTest(
     modifier: Modifier = Modifier,
     empty: Boolean = false,
     revealed: Boolean = false,
+    loading: Boolean = false,
 ) {
-    val cards = if (empty) persistentListOf() else CreditCardsPreviewData.cards
+    val cards = if (empty || loading) persistentListOf() else CreditCardsPreviewData.cards
     IvyWalletPreview(theme = if (dark) LegacyTheme.DARK else LegacyTheme.LIGHT) {
         Column(
             modifier = modifier
@@ -48,6 +49,7 @@ fun CreditCardsContentUiTest(
                 state = CreditCardsPreviewData.cardsState(
                     cards = cards,
                     revealedCardId = if (revealed) cards.firstOrNull()?.id else null,
+                    loading = loading,
                 ),
                 onEvent = {},
                 navigation = noNavigation,

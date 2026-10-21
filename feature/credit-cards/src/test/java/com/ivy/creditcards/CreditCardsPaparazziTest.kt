@@ -40,6 +40,11 @@ class CreditCardsPaparazziTest(
     }
 
     @Test
+    fun `snapshot cards loading`() {
+        snapshot(theme) { CreditCardsContentUiTest(dark = dark, expanded = false, loading = true) }
+    }
+
+    @Test
     fun `snapshot edit add`() {
         snapshot(theme) { EditCreditCardUiTest(dark = dark, isEdit = false) }
     }

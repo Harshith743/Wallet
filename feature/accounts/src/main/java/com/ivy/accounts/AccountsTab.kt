@@ -320,7 +320,9 @@ private fun HeaderSummary(
                 }
             }
 
-            AccountsSegment.CREDIT_CARDS -> {
+            // No total while the cards load (it would read as a bare currency symbol) and none
+            // without cards (the drawer would open empty)
+            AccountsSegment.CREDIT_CARDS -> if (!creditCardsState.loading && creditCardsState.cards.isNotEmpty()) {
                 AccountsHeaderSummary(
                     caption = if (creditCardsState.dueCardsCount > 0) {
                         pluralStringResource(
