@@ -604,6 +604,7 @@
     <string name="card_deleted">Card deleted</string>
     <string name="order_saved">Order saved</string>
     <string name="card_number_copied">Card number copied</string>
+    <string name="card_secrets_unavailable">Couldn\'t read the card details on this device. Try again.</string>
     <string name="delete_credit_card_title">Delete card?</string>
     <string name="delete_credit_card_description">\"%1$s\" and all its transactions, including repayments, will be deleted.</string>
     <string name="credit_card_repayment_title">%1$s Credit card repayment</string>

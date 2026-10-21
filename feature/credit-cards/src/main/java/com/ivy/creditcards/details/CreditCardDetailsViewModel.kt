@@ -68,6 +68,7 @@ class CreditCardDetailsViewModel @Inject constructor(
     private var fullNumberText by mutableStateOf<String?>(null)
     private var cvvText by mutableStateOf<String?>(null)
     private var secretsMissing by mutableStateOf(false)
+    private var secretsError by mutableStateOf(false)
     private var expiryText by mutableStateOf("")
     private var dueText by mutableStateOf("")
     private var unbilledText by mutableStateOf("")
@@ -102,6 +103,7 @@ class CreditCardDetailsViewModel @Inject constructor(
         fullNumberText = fullNumberText,
         cvvText = cvvText,
         secretsMissing = secretsMissing,
+        secretsError = secretsError,
         expiryText = expiryText,
         dueText = dueText,
         unbilledText = unbilledText,
@@ -171,8 +173,13 @@ class CreditCardDetailsViewModel @Inject constructor(
         }
         val id = cardId ?: return
         secretsRepository.get(id).fold(
-            ifLeft = { error -> secretsMissing = error is CardSecretsError.Missing },
+            ifLeft = { error ->
+                secretsMissing = error is CardSecretsError.Missing
+                secretsError = error !is CardSecretsError.Missing
+            },
             ifRight = { secrets ->
+                secretsMissing = false
+                secretsError = false
                 fullNumberText = secrets.pan?.value?.chunked(PanGroupSize)?.joinToString(" ")
                 cvvText = secrets.cvv?.value
                 revealed = true

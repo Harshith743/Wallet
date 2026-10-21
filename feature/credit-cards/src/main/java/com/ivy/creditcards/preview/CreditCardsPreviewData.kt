@@ -180,6 +180,7 @@ object CreditCardsPreviewData {
         fullNumberText = if (revealed) "4375 5112 3456 6304" else null,
         cvvText = if (revealed) "123" else null,
         secretsMissing = false,
+        secretsError = false,
         expiryText = "12/30",
         dueText = "₹4,469.40",
         unbilledText = "₹1,200.00",

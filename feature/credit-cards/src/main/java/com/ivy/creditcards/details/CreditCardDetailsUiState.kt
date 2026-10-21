@@ -15,6 +15,8 @@ data class CreditCardDetailsUiState(
     val fullNumberText: String?,
     val cvvText: String?,
     val secretsMissing: Boolean,
+    /** Reading the stored secrets failed for a reason other than "not stored" (keystore/decrypt). */
+    val secretsError: Boolean,
     val expiryText: String,
     val dueText: String,
     val unbilledText: String,

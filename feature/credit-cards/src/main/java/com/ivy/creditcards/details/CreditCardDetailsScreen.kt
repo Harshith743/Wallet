@@ -150,8 +150,6 @@ fun CreditCardDetailsUi(
     }
 }
 
-private const val MaskedCvv = "XXX"
-
 private fun maskedNumber(last4: String): String = "XXXX XXXX XXXX $last4"
 
 /** The card face with the number, expiry and CVV on it; the eye button reveals or hides them. */
@@ -169,7 +167,7 @@ private fun SecretsFace(
             secrets = CardFaceSecrets(
                 numberText = state.fullNumberText ?: maskedNumber(card.last4),
                 expiryText = state.expiryText,
-                cvvText = state.cvvText ?: MaskedCvv,
+                cvvText = state.cvvText ?: cvvMask(card.network),
                 revealed = state.revealed,
                 onToggleReveal = onToggleReveal,
                 onCopyNumber = {
@@ -179,10 +177,15 @@ private fun SecretsFace(
                 },
             ),
         )
-        if (state.secretsMissing) {
+        val secretsProblem = when {
+            state.secretsMissing -> R.string.card_secrets_missing
+            state.secretsError -> R.string.card_secrets_unavailable
+            else -> null
+        }
+        if (secretsProblem != null) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.card_secrets_missing),
+                text = stringResource(secretsProblem),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
