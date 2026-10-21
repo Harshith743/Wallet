@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -362,7 +363,16 @@ private fun PhotoSection(
 ) {
     Column {
         val path = state.photoPath
-        if (path != null) {
+        if (state.photoImporting) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PhotoPreviewHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        } else if (path != null) {
             AsyncImage(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -377,8 +387,10 @@ private fun PhotoSection(
         }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onPickPhoto) { Text(stringResource(R.string.choose_photo)) }
-            TextButton(onClick = { onEvent(EditCreditCardUiEvent.PhotoRemove) }) {
+            OutlinedButton(enabled = !state.photoImporting, onClick = onPickPhoto) {
+                Text(stringResource(R.string.choose_photo))
+            }
+            TextButton(enabled = !state.photoImporting, onClick = { onEvent(EditCreditCardUiEvent.PhotoRemove) }) {
                 Text(stringResource(R.string.remove_photo))
             }
         }

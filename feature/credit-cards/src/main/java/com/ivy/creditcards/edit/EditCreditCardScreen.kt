@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +17,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -76,26 +79,19 @@ fun EditCreditCardUi(
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            // The app is edge-to-edge and the Scaffold insets exclude the keyboard
-            modifier = Modifier
-                .padding(innerPadding)
-                .imePadding(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { CardNumberSection(state = state, onEvent = onEvent) }
-            item { NetworkIssuerSection(state = state, onEvent = onEvent) }
-            item { NamesSection(state = state, onEvent = onEvent) }
-            item { ExpiryCvvRow(state = state, onEvent = onEvent) }
-            item { LimitAndDaysSection(state = state, onEvent = onEvent) }
-            if (!state.isEdit) {
-                item { OpeningBalanceSection(state = state, onEvent = onEvent) }
+        Box(modifier = Modifier.padding(innerPadding)) {
+            // The form waits for the card so it never shows defaults that then flip to the loaded values
+            if (!state.loading) {
+                Form(state = state, onEvent = onEvent, onPickPhoto = onPickPhoto)
             }
-            item { DesignSection(state = state, onEvent = onEvent, onPickPhoto = onPickPhoto) }
-            item { RepaymentAccountSection(state = state, onEvent = onEvent) }
-            item { PayeeVpaField(state = state, onEvent = onEvent) }
-            item { Actions(state = state, onEvent = onEvent) }
+            // An overlay, so the form does not shift while saving
+            if (state.loading || state.saving) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                )
+            }
         }
     }
     if (state.deleteDialogVisible) {
@@ -104,6 +100,33 @@ fun EditCreditCardUi(
             onConfirm = { onEvent(EditCreditCardUiEvent.DeleteConfirm) },
             onDismiss = { onEvent(EditCreditCardUiEvent.DeleteDismiss) },
         )
+    }
+}
+
+@Composable
+private fun Form(
+    state: EditCreditCardUiState,
+    onEvent: (EditCreditCardUiEvent) -> Unit,
+    onPickPhoto: () -> Unit,
+) {
+    LazyColumn(
+        // The app is edge-to-edge and the Scaffold insets exclude the keyboard
+        modifier = Modifier.imePadding(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { CardNumberSection(state = state, onEvent = onEvent) }
+        item { NetworkIssuerSection(state = state, onEvent = onEvent) }
+        item { NamesSection(state = state, onEvent = onEvent) }
+        item { ExpiryCvvRow(state = state, onEvent = onEvent) }
+        item { LimitAndDaysSection(state = state, onEvent = onEvent) }
+        if (!state.isEdit) {
+            item { OpeningBalanceSection(state = state, onEvent = onEvent) }
+        }
+        item { DesignSection(state = state, onEvent = onEvent, onPickPhoto = onPickPhoto) }
+        item { RepaymentAccountSection(state = state, onEvent = onEvent) }
+        item { PayeeVpaField(state = state, onEvent = onEvent) }
+        item { Actions(state = state, onEvent = onEvent) }
     }
 }
 

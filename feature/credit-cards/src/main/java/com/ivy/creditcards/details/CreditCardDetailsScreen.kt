@@ -81,7 +81,8 @@ fun CreditCardDetailsUi(
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(card?.name ?: stringResource(R.string.credit_card_details)) },
+                // Blank while loading rather than a generic title that flips to the card's name
+                title = { Text(card?.name ?: if (state.loading) "" else stringResource(R.string.credit_card_details)) },
                 navigationIcon = { BackButton(onClick = { nav.back() }) },
                 actions = {
                     if (card != null) {
@@ -93,7 +94,16 @@ fun CreditCardDetailsUi(
             )
         },
     ) { innerPadding ->
-        if (card == null) return@Scaffold
+        if (card == null) {
+            if (state.loading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .fillMaxWidth()
+                )
+            }
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier.padding(innerPadding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.creditcards.model.CreditCardUi
 import com.ivy.creditcards.model.CreditCardUiMapper
@@ -24,6 +25,7 @@ import com.ivy.domain.usecase.creditcard.CreditCardsOverviewUseCase
 import com.ivy.domain.usecase.creditcard.DeleteCreditCardUseCase
 import com.ivy.navigation.Navigation
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -52,6 +54,7 @@ class CreditCardDetailsViewModel @Inject constructor(
     private val uiMapper: CreditCardUiMapper,
     private val paymentUiMapper: PaymentUiMapper,
     private val nav: Navigation,
+    private val toaster: Toaster,
     private val dataObserver: DataObserver,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<CreditCardDetailsUiState, CreditCardDetailsUiEvent>() {
@@ -135,6 +138,7 @@ class CreditCardDetailsViewModel @Inject constructor(
         val item = overviewUseCase.statement(id)
         if (item == null) {
             // The card was deleted (for example from its Transactions screen)
+            toaster.show(R.string.card_not_found)
             nav.back()
             return
         }

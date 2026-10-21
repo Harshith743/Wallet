@@ -597,6 +597,7 @@
     <string name="repayment_account_short">Repayment account</string>
     <string name="upi_id_short">UPI id</string>
     <string name="no_payments_yet">No repayments recorded yet</string>
+    <string name="card_not_found">This card no longer exists</string>
     <string name="delete_credit_card_title">Delete card?</string>
     <string name="delete_credit_card_description">\"%1$s\" and all its transactions, including repayments, will be deleted.</string>
     <string name="credit_card_repayment_title">%1$s Credit card repayment</string>

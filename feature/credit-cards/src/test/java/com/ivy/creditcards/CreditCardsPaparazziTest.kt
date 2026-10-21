@@ -70,6 +70,11 @@ class CreditCardsPaparazziTest(
     }
 
     @Test
+    fun `snapshot edit loading`() {
+        snapshot(theme) { EditCreditCardUiTest(dark = dark, isEdit = true, loading = true) }
+    }
+
+    @Test
     fun `snapshot payments list`() {
         snapshot(theme) { CreditCardPaymentsUiTest(dark = dark, empty = false) }
     }
@@ -92,6 +97,11 @@ class CreditCardsPaparazziTest(
     @Test
     fun `snapshot details more`() {
         snapshot(theme) { CreditCardDetailsUiTest(dark = dark, revealed = false, moreExpanded = true) }
+    }
+
+    @Test
+    fun `snapshot details loading`() {
+        snapshot(theme) { CreditCardDetailsUiTest(dark = dark, revealed = false, loading = true) }
     }
 
     @Test

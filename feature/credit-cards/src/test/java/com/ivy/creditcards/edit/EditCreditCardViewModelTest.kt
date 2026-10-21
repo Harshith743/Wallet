@@ -132,6 +132,7 @@ class EditCreditCardViewModelTest : ComposeViewModelTest() {
             skinMode shouldBe CardSkinMode.IMAGE
             photoPath shouldBe "staging-1.jpg"
             photoMissing shouldBe false
+            photoImporting shouldBe false
         }
         viewModel.runTest(events = listOf(EditCreditCardUiEvent.PhotoRemove)) {
             skinMode shouldBe CardSkinMode.AUTO
@@ -148,6 +149,7 @@ class EditCreditCardViewModelTest : ComposeViewModelTest() {
         ) {
             skinMode shouldBe CardSkinMode.AUTO
             errors[CardField.DESIGN] shouldBe FieldError.PHOTO
+            photoImporting shouldBe false
         }
     }
 

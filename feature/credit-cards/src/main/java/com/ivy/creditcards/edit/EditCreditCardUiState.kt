@@ -71,6 +71,8 @@ data class EditCreditCardUiState(
     val photoPath: String?,
     /** Photo mode is selected but no photo exists on this device. */
     val photoMissing: Boolean,
+    /** A picked photo is being decoded and staged. */
+    val photoImporting: Boolean,
     val accounts: ImmutableList<AccountChipUi>,
     val repaymentAccountId: AccountId?,
     val payeeVpa: String,

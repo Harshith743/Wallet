@@ -120,6 +120,7 @@ object CreditCardsPreviewData {
         withErrors: Boolean = false,
         colourDesign: Boolean = false,
         photoMissing: Boolean = false,
+        loading: Boolean = false,
     ): EditCreditCardUiState = EditCreditCardUiState(
         isEdit = isEdit,
         last4 = if (isEdit) "6304" else null,
@@ -155,6 +156,7 @@ object CreditCardsPreviewData {
         ),
         photoPath = null,
         photoMissing = photoMissing,
+        photoImporting = false,
         accounts = accounts,
         repaymentAccountId = bankId,
         payeeVpa = "hdfccard@upi",
@@ -165,14 +167,15 @@ object CreditCardsPreviewData {
         },
         deleteDialogVisible = false,
         saving = false,
-        loading = false,
+        loading = loading,
     )
 
     fun detailsState(
         revealed: Boolean = false,
         moreExpanded: Boolean = false,
+        loading: Boolean = false,
     ): CreditCardDetailsUiState = CreditCardDetailsUiState(
-        card = hdfc,
+        card = if (loading) null else hdfc,
         revealed = revealed,
         fullNumberText = if (revealed) "4375 5112 3456 6304" else null,
         cvvText = if (revealed) "123" else null,
@@ -192,7 +195,7 @@ object CreditCardsPreviewData {
         usedFraction = 0.157f,
         moreDetailsExpanded = moreExpanded,
         deleteDialogVisible = false,
-        loading = false,
+        loading = loading,
     )
 
     val payments: ImmutableList<PaymentUi> = persistentListOf(

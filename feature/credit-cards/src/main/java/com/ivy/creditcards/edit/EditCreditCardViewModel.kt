@@ -96,6 +96,7 @@ class EditCreditCardViewModel @Inject constructor(
     private var skinMode by mutableStateOf(CardSkinMode.AUTO)
     private var existingPhotoPath by mutableStateOf<String?>(null)
     private var stagedPhotoPath by mutableStateOf<String?>(null)
+    private var photoImporting by mutableStateOf(false)
     private var accounts by mutableStateOf<ImmutableList<AccountChipUi>>(persistentListOf())
     private var repaymentAccountId by mutableStateOf<AccountId?>(null)
     private var payeeVpa by mutableStateOf("")
@@ -136,6 +137,7 @@ class EditCreditCardViewModel @Inject constructor(
         ),
         photoPath = stagedPhotoPath ?: existingPhotoPath,
         photoMissing = skinMode == CardSkinMode.IMAGE && stagedPhotoPath == null && existingPhotoPath == null,
+        photoImporting = photoImporting,
         accounts = accounts,
         repaymentAccountId = repaymentAccountId,
         payeeVpa = payeeVpa,
@@ -230,6 +232,7 @@ class EditCreditCardViewModel @Inject constructor(
 
     private suspend fun stagePhoto(uri: Uri) {
         errors = errors.toMutableMap().apply { remove(CardField.DESIGN) }.toImmutableMap()
+        photoImporting = true
         imageStore.stage(uri).fold(
             onSuccess = {
                 stagedPhotoPath = imageStore.stagedPath()
@@ -239,6 +242,7 @@ class EditCreditCardViewModel @Inject constructor(
                 errors = errors.toMutableMap().apply { put(CardField.DESIGN, FieldError.PHOTO) }.toImmutableMap()
             },
         )
+        photoImporting = false
     }
 
     private fun removePhoto() {

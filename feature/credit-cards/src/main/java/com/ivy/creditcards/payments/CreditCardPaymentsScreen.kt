@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -65,7 +66,13 @@ fun CreditCardPaymentsUi(
             )
         },
     ) { innerPadding ->
-        if (!state.loading && state.payments.isEmpty()) {
+        if (state.loading) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxWidth()
+            )
+        } else if (state.payments.isEmpty()) {
             EmptyPayments(modifier = Modifier.padding(innerPadding))
         } else {
             LazyColumn(

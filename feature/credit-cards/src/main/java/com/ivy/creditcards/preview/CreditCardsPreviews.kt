@@ -67,6 +67,7 @@ fun EditCreditCardUiTest(
     withErrors: Boolean = false,
     colourDesign: Boolean = false,
     photoMissing: Boolean = false,
+    loading: Boolean = false,
 ) {
     IvyPreview(dark = dark) {
         EditCreditCardUi(
@@ -75,6 +76,7 @@ fun EditCreditCardUiTest(
                 withErrors = withErrors,
                 colourDesign = colourDesign,
                 photoMissing = photoMissing,
+                loading = loading,
             ),
             onEvent = {},
         )
@@ -91,10 +93,19 @@ fun CreditCardPaymentsUiTest(dark: Boolean, empty: Boolean) {
 
 /** For screenshot testing. */
 @Composable
-fun CreditCardDetailsUiTest(dark: Boolean, revealed: Boolean, moreExpanded: Boolean = false) {
+fun CreditCardDetailsUiTest(
+    dark: Boolean,
+    revealed: Boolean,
+    moreExpanded: Boolean = false,
+    loading: Boolean = false,
+) {
     IvyPreview(dark = dark) {
         CreditCardDetailsUi(
-            state = CreditCardsPreviewData.detailsState(revealed = revealed, moreExpanded = moreExpanded),
+            state = CreditCardsPreviewData.detailsState(
+                revealed = revealed,
+                moreExpanded = moreExpanded,
+                loading = loading,
+            ),
             onEvent = {},
         )
     }
