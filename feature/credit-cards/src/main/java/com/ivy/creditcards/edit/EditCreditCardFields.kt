@@ -51,6 +51,7 @@ import com.ivy.creditcards.skin.brush
 import com.ivy.data.model.CardNetwork
 import com.ivy.data.model.CardSkinMode
 import com.ivy.ui.R
+import com.ivy.ui.a11y.MinimumTouchTarget
 import kotlinx.collections.immutable.ImmutableList
 import java.io.File
 
@@ -430,18 +431,26 @@ internal fun ColorSwatchRow(
     Column(modifier = modifier) {
         Text(text = stringResource(R.string.card_colour), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Each cell is a 48 dp target around a 40 dp swatch, so the 8 dp gap between swatches stays
+        LazyRow {
             items(palette.size) { index ->
                 val color = palette[index]
                 val border = if (color == selected) SelectedSwatchBorder else 0.dp
-                Spacer(
+                Box(
                     modifier = Modifier
-                        .size(SwatchSize)
+                        .size(MinimumTouchTarget)
                         .clip(CircleShape)
-                        .background(color)
-                        .border(border, MaterialTheme.colorScheme.onSurface, CircleShape)
-                        .clickable { onSelect(color) }
-                )
+                        .clickable { onSelect(color) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Spacer(
+                        modifier = Modifier
+                            .size(SwatchSize)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(border, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    )
+                }
             }
         }
     }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -30,12 +31,22 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.ivy.creditcards.model.CreditCardUi
+import com.ivy.ui.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 enum class RevealValue {
     Closed,
@@ -64,11 +75,15 @@ data class RevealCallbacks(
  * caller. Opening is always user-driven; the caller closes it by flipping [revealed].
  * With [revealEnabled] false the card is tap-only and [actions] is not composed.
  * [dim] (0..1) darkens the face inside its rounded shape; it is read while drawing.
+ * For accessibility the face is one button described by [contentDescription], with a custom
+ * action that opens or closes the quick actions (the grid behind a closed card is hidden from
+ * accessibility services).
  */
 @Composable
 fun RevealableCard(
     card: CreditCardUi,
     revealed: Boolean,
+    contentDescription: String,
     callbacks: RevealCallbacks,
     modifier: Modifier = Modifier,
     showPayNow: Boolean = false,
@@ -95,6 +110,13 @@ fun RevealableCard(
             state.updateAnchors(revealAnchors(openOffset), state.targetValue)
         }
         val current by rememberUpdatedState(callbacks)
+        val isOpen = state.currentValue == RevealValue.Open
+        val accessibilityActions = rememberRevealActions(
+            enabled = revealEnabled,
+            isOpen = isOpen,
+            toggle = { open -> state.animateTo(if (open) RevealValue.Open else RevealValue.Closed) },
+        )
+        val faceDescription = contentDescription
 
         if (revealEnabled) {
             Box(
@@ -102,7 +124,9 @@ fun RevealableCard(
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
                     .fillMaxWidth(RevealDefaults.OpenFraction)
-                    .graphicsLayer { alpha = revealProgress(state.requireOffset(), openOffset) },
+                    .graphicsLayer { alpha = revealProgress(state.requireOffset(), openOffset) }
+                    // Invisible behind a closed card, so hidden from accessibility services too
+                    .then(if (isOpen) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
                 actions()
             }
@@ -113,6 +137,11 @@ fun RevealableCard(
                 .offset { IntOffset(state.requireOffset().roundToInt(), 0) }
                 // Clip before the gesture/click modifiers so touch feedback follows the rounded face
                 .clip(RoundedCornerShape(CreditCardFaceDefaults.CornerRadius))
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    this.contentDescription = faceDescription
+                    customActions = accessibilityActions
+                }
                 .drawWithContent {
                     drawContent()
                     val amount = dim()
@@ -139,6 +168,33 @@ fun RevealableCard(
                 .collect { value ->
                     if (value == RevealValue.Open) current.onReveal() else current.onCloseReveal()
                 }
+        }
+    }
+}
+
+/**
+ * The accessibility action that opens or closes the quick actions, since the reveal itself is a
+ * drag: it animates the card to the other anchor and the settled value reaches the caller as usual.
+ */
+@Composable
+private fun rememberRevealActions(
+    enabled: Boolean,
+    isOpen: Boolean,
+    toggle: suspend (open: Boolean) -> Unit,
+): List<CustomAccessibilityAction> {
+    val scope = rememberCoroutineScope()
+    val label = stringResource(if (isOpen) R.string.hide_quick_actions else R.string.quick_actions)
+    val currentToggle by rememberUpdatedState(toggle)
+    return remember(enabled, isOpen, label) {
+        if (!enabled) {
+            emptyList()
+        } else {
+            listOf(
+                CustomAccessibilityAction(label) {
+                    scope.launch { currentToggle(!isOpen) }
+                    true
+                }
+            )
         }
     }
 }

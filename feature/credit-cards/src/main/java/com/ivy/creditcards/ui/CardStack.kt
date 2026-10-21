@@ -4,8 +4,11 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -31,6 +35,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,7 +45,7 @@ import com.ivy.data.model.AccountId
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.IvyIcon
+import com.ivy.ui.a11y.minimumTouchTarget
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 
@@ -186,6 +191,12 @@ fun CardStack(
                     RevealableCard(
                         card = card,
                         revealed = revealedCardId == card.id,
+                        contentDescription = stringResource(
+                            R.string.card_face_description,
+                            card.name,
+                            card.dueText,
+                            card.statement.text(),
+                        ),
                         callbacks = RevealCallbacks(
                             onClick = {
                                 if (isActive) callbacks.onViewDetails(card.id) else callbacks.onSelectCard(card.id)
@@ -246,35 +257,50 @@ private fun ViewDetailsPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(CardStackLayout.PillRow),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        // One click target of at least 48 dp around the 30 dp pill; only the pill itself ripples
+        Box(
             modifier = Modifier
-                // Never clipped at large font sizes: the pill may grow past the reserved height
-                .wrapContentHeight(unbounded = true)
-                .clip(UI.shapes.rFull)
-                .border(width = PillBorder, color = UI.colors.medium, shape = UI.shapes.rFull)
-                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
+                .minimumTouchTarget()
+                .then(
+                    if (enabled) {
+                        Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.view_details),
-                style = UI.typo.c.style(color = UI.colors.pureInverse),
-            )
-            Spacer(Modifier.width(PillChevronSpacing))
-            IvyIcon(
+            Row(
                 modifier = Modifier
-                    .size(PillChevronSize)
-                    .rotate(ChevronRotation),
-                icon = R.drawable.ic_expand_more,
-                tint = UI.colors.pureInverse,
-                contentDescription = "view details",
-            )
+                    // Never clipped at large font sizes: the pill may grow past the reserved height
+                    .wrapContentHeight(unbounded = true)
+                    .clip(UI.shapes.rFull)
+                    .border(width = PillBorder, color = UI.colors.medium, shape = UI.shapes.rFull)
+                    .indication(interactionSource, LocalIndication.current)
+                    .padding(horizontal = PillHorizontalPadding, vertical = PillVerticalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.view_details),
+                    style = UI.typo.c.style(color = UI.colors.pureInverse),
+                )
+                Spacer(Modifier.width(PillChevronSpacing))
+                Icon(
+                    modifier = Modifier
+                        .size(PillChevronSize)
+                        .rotate(ChevronRotation),
+                    painter = painterResource(R.drawable.ic_expand_more),
+                    contentDescription = null,
+                    tint = UI.colors.pureInverse,
+                )
+            }
         }
     }
 }

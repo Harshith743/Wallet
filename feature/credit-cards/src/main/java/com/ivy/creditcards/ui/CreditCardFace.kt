@@ -44,6 +44,8 @@ import com.ivy.creditcards.model.CreditCardUi
 import com.ivy.creditcards.skin.brush
 import com.ivy.data.model.CardNetwork
 import com.ivy.ui.R
+import com.ivy.ui.a11y.minimumTouchTarget
+import com.ivy.ui.a11y.touchTargetHalo
 import com.ivy.wallet.ui.theme.Red
 import java.io.File
 
@@ -268,14 +270,23 @@ private fun SecretNumberLine(
         )
         if (secrets.revealed) {
             Spacer(Modifier.width(10.dp))
-            Icon(
-                modifier = Modifier
-                    .size(CreditCardFaceDefaults.CopyIconSize)
-                    .clickable(onClick = secrets.onCopyNumber),
-                imageVector = Icons.Outlined.ContentCopy,
-                contentDescription = stringResource(R.string.copy_card_number),
-                tint = contrast.copy(alpha = CreditCardFaceDefaults.SecondaryAlpha),
-            )
+            // A 48 dp target around the 16 dp icon, overflowing its slot so the line keeps its height
+            Box(modifier = Modifier.touchTargetHalo(CreditCardFaceDefaults.CopyIconSize)) {
+                Box(
+                    modifier = Modifier
+                        .minimumTouchTarget()
+                        .clip(CircleShape)
+                        .clickable(onClick = secrets.onCopyNumber),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        modifier = Modifier.size(CreditCardFaceDefaults.CopyIconSize),
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.copy_card_number),
+                        tint = contrast.copy(alpha = CreditCardFaceDefaults.SecondaryAlpha),
+                    )
+                }
+            }
         }
     }
 }
@@ -336,22 +347,32 @@ private fun RevealButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .size(CreditCardFaceDefaults.RevealButtonSize)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = CreditCardFaceDefaults.RevealButtonAlpha))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            modifier = Modifier.size(CreditCardFaceDefaults.RevealIconSize),
-            painter = painterResource(if (revealed) R.drawable.ic_hidden else R.drawable.ic_visible),
-            contentDescription = stringResource(
-                if (revealed) R.string.hide_card_details else R.string.show_card_details
-            ),
-            tint = contrast,
-        )
+    // The 40 dp circle stays; the click target around it is 48 dp and overflows the slot
+    Box(modifier = modifier.touchTargetHalo(CreditCardFaceDefaults.RevealButtonSize)) {
+        Box(
+            modifier = Modifier
+                .minimumTouchTarget()
+                .clip(CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(CreditCardFaceDefaults.RevealButtonSize)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = CreditCardFaceDefaults.RevealButtonAlpha)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    modifier = Modifier.size(CreditCardFaceDefaults.RevealIconSize),
+                    painter = painterResource(if (revealed) R.drawable.ic_hidden else R.drawable.ic_visible),
+                    contentDescription = stringResource(
+                        if (revealed) R.string.hide_card_details else R.string.show_card_details
+                    ),
+                    tint = contrast,
+                )
+            }
+        }
     }
 }
 
