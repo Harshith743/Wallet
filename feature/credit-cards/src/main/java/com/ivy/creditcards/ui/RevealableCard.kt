@@ -12,7 +12,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -77,13 +76,15 @@ data class RevealCallbacks(
  * [dim] (0..1) darkens the face inside its rounded shape; it is read while drawing.
  * For accessibility the face is one button described by [contentDescription], with a custom
  * action that opens or closes the quick actions (the grid behind a closed card is hidden from
- * accessibility services).
+ * accessibility services). [openOffsetPx] is how far (negative) the face slides when open; the
+ * caller knows the card width, so the card needs no layout pass of its own to find it.
  */
 @Composable
 fun RevealableCard(
     card: CreditCardUi,
     revealed: Boolean,
     contentDescription: String,
+    openOffsetPx: Float,
     callbacks: RevealCallbacks,
     modifier: Modifier = Modifier,
     showPayNow: Boolean = false,
@@ -91,9 +92,9 @@ fun RevealableCard(
     dim: () -> Float = { 0f },
     actions: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth()) {
         val density = LocalDensity.current
-        val openOffset = -constraints.maxWidth * RevealDefaults.OpenFraction
+        val openOffset = openOffsetPx
         val state = remember {
             AnchoredDraggableState(
                 initialValue = if (revealed) RevealValue.Open else RevealValue.Closed,

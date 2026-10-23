@@ -51,6 +51,17 @@ fun CreditCardsContent(
     unfoldProgress: State<Float>,
     modifier: Modifier = Modifier,
 ) {
+    // The holders are remembered so every card face can skip when only unrelated state changes
+    val callbacks = remember(onEvent, navigation) {
+        CardStackCallbacks(
+            onSelectCard = { onEvent(CreditCardsUiEvent.SelectCard(it)) },
+            onPayNow = { onEvent(CreditCardsUiEvent.PayNowClick(it.id)) },
+            onViewDetails = navigation.onViewDetails,
+            onReveal = { onEvent(CreditCardsUiEvent.Reveal(it)) },
+            onCloseReveal = { onEvent(CreditCardsUiEvent.CloseReveal(it)) },
+        )
+    }
+    val quickActions = remember(onEvent, navigation) { quickActionCallbacks(onEvent, navigation) }
     when {
         state.loading && state.cards.isEmpty() -> CardStackSkeleton(modifier = modifier)
         state.cards.isEmpty() -> CreditCardsEmptyState(onAddCard = navigation.onAddCard, modifier = modifier)
@@ -59,14 +70,8 @@ fun CreditCardsContent(
             activeCardId = state.activeCardId,
             unfoldProgress = unfoldProgress,
             revealedCardId = state.revealedCardId,
-            callbacks = CardStackCallbacks(
-                onSelectCard = { onEvent(CreditCardsUiEvent.SelectCard(it)) },
-                onPayNow = { onEvent(CreditCardsUiEvent.PayNowClick(it.id)) },
-                onViewDetails = navigation.onViewDetails,
-                onReveal = { onEvent(CreditCardsUiEvent.Reveal(it)) },
-                onCloseReveal = { onEvent(CreditCardsUiEvent.CloseReveal(it)) },
-            ),
-            quickActions = quickActionCallbacks(onEvent, navigation),
+            callbacks = callbacks,
+            quickActions = quickActions,
             modifier = modifier,
         )
     }

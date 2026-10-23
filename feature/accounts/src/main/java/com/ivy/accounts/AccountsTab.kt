@@ -159,6 +159,8 @@ private fun BoxWithConstraintsScope.UI(
     }
     CloseRevealOnUnfold(progress = unfold.progress, onCreditCardsEvent = onCreditCardsEvent)
     val swipeListenerState = rememberSwipeListenerState()
+    // One holder per Navigation instance, so the cards segment can skip recomposition
+    val cardsNavigation = remember(nav) { cardsNavigation(nav) }
     val accountsHazeState = remember { HazeState() }
     val hazeStyle = frostedGlassStyle(background = UI.colors.pure, tint = UI.colors.pure)
     // The toolbar is a frosted panel over the list, which scrolls underneath it
@@ -247,7 +249,7 @@ private fun BoxWithConstraintsScope.UI(
                             modifier = Modifier.padding(horizontal = ListHorizontalPadding),
                             state = creditCardsState,
                             onEvent = onCreditCardsEvent,
-                            navigation = cardsNavigation(nav),
+                            navigation = cardsNavigation,
                             unfoldProgress = unfold.progress,
                         )
                     }

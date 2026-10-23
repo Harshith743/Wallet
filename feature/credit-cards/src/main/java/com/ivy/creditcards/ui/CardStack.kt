@@ -124,6 +124,8 @@ fun CardStack(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val cardWidth = maxWidth
         val cardHeight = maxWidth / CreditCardFaceDefaults.AspectRatio
+        // How far a face slides left when revealed, in px (exact, from the measured width)
+        val openOffsetPx = -constraints.maxWidth * RevealDefaults.OpenFraction
         val collapsed = remember(cards.size, activeIndex, cardWidth) {
             CardStackLayout.slots(
                 count = cards.size,
@@ -197,6 +199,7 @@ fun CardStack(
                             card.dueText,
                             card.statement.text(),
                         ),
+                        openOffsetPx = openOffsetPx,
                         callbacks = RevealCallbacks(
                             onClick = {
                                 if (isActive) callbacks.onViewDetails(card.id) else callbacks.onSelectCard(card.id)
