@@ -20,17 +20,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ivy.design.l0_system.UI
@@ -106,19 +108,24 @@ fun BoxWithConstraintsScope.BottomBar(
     }
 
     val screenHeightDp = densityScope { ivyContext.screenHeight.toDp() }
-    val expandedBackgroundOffset by animateDpAsState(
+    // Animated values are kept as State and read inside layout/draw lambdas, so a frame of the
+    // "+" menu animation re-places and redraws without recomposing the bar
+    val expandedBackgroundOffset = animateDpAsState(
         targetValue = if (expanded) 0.dp else screenHeightDp,
-        animationSpec = springBounceFast()
+        animationSpec = springBounceFast(),
+        label = "fab_menu_background",
     )
 
-    val fabRotation by animateFloatAsState(
+    val fabRotation = animateFloatAsState(
         targetValue = if (expanded) 45f else 0f,
-        animationSpec = springBounceFast()
+        animationSpec = springBounceFast(),
+        label = "fab_rotation",
     )
 
-    val buttonsShownPercent by animateFloatAsState(
+    val buttonsShownPercent = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = springBounceFast()
+        animationSpec = springBounceFast(),
+        label = "fab_menu_buttons",
     )
     FrostedTabsBar(
         hazeState = hazeState,
@@ -127,11 +134,15 @@ fun BoxWithConstraintsScope.BottomBar(
         selectTab = selectTab,
     )
 
-    if (expandedBackgroundOffset < screenHeightDp) {
+    // Composed only while the scrim is on screen; recomposes when that flips, not per frame
+    val backgroundVisible by remember(screenHeightDp) {
+        derivedStateOf { expandedBackgroundOffset.value < screenHeightDp }
+    }
+    if (backgroundVisible) {
         Spacer(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(y = expandedBackgroundOffset)
+                .offset { IntOffset(x = 0, y = expandedBackgroundOffset.value.roundToPx()) }
                 .background(UI.colors.pure.copy(alpha = 0.95f))
                 .clickableNoIndication(rememberInteractionSource()) {
                     // consume click, do nothing
@@ -173,7 +184,7 @@ fun BoxWithConstraintsScope.BottomBar(
                 }
             }
             .size(FAB_BUTTON_SIZE)
-            .rotate(fabRotation)
+            .graphicsLayer { rotationZ = fabRotation.value }
             .zIndex(200f)
             .thenIf(tab == MainTab.HOME) {
                 pointerInput(Unit) {
@@ -248,7 +259,7 @@ fun BoxWithConstraintsScope.BottomBar(
 
 @Composable
 private fun TransactionButtons(
-    buttonsShownPercent: Float,
+    buttonsShownPercent: State<Float>,
 
     fabStartX: Float,
     fabStartY: Float,
@@ -264,7 +275,8 @@ private fun TransactionButtons(
     val bV = 20.dp // 24.dp
     val bCenterV = 74.dp // 80.dp
 
-    if (buttonsShownPercent > 0.01f) {
+    val buttonsShown by remember(buttonsShownPercent) { derivedStateOf { buttonsShownPercent.value > 0.01f } }
+    if (buttonsShown) {
         val buttonLeftX = bH.toDensityPx()
         val buttonRightX = ivyContext.screenWidth - bH.toDensityPx() - FAB_BUTTON_SIZE.toDensityPx()
 
@@ -285,7 +297,7 @@ private fun TransactionButtons(
                     }
                 }
                 .padding(horizontal = 8.dp)
-                .alpha(buttonsShownPercent)
+                .fadeWith(buttonsShownPercent)
                 .zIndex(200f),
             iconStart = R.drawable.ic_planned_payments,
             text = stringResource(R.string.add_planned_payment),
@@ -333,7 +345,7 @@ private fun TransactionButtons(
 
 @Composable
 private fun AddIncomeButton(
-    buttonsShownPercent: Float,
+    buttonsShownPercent: State<Float>,
     fabStartX: Float,
     fabStartY: Float,
     buttonLeftX: Float,
@@ -346,11 +358,11 @@ private fun AddIncomeButton(
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
 
-                val x = lerp(fabStartX, buttonLeftX, buttonsShownPercent)
+                val x = lerp(fabStartX, buttonLeftX, buttonsShownPercent.value)
                 val y = lerp(
                     fabStartY,
                     sideButtonsY - FAB_BUTTON_SIZE.roundToPx(),
-                    buttonsShownPercent
+                    buttonsShownPercent.value
                 )
 
                 layout(placeable.width, placeable.height) {
@@ -380,7 +392,7 @@ private fun AddIncomeButton(
                     )
                 }
             }
-            .alpha(buttonsShownPercent)
+            .fadeWith(buttonsShownPercent)
             .clickableNoIndication(rememberInteractionSource()) {
                 onAddIncome()
             }
@@ -419,7 +431,7 @@ private fun AddIncomeButton(
 
 @Composable
 private fun AddExpenseButton(
-    buttonsShownPercent: Float,
+    buttonsShownPercent: State<Float>,
     fabStartX: Float,
     fabStartY: Float,
     buttonCenterY: Float,
@@ -435,7 +447,7 @@ private fun AddExpenseButton(
                     lerp(
                         fabStartY,
                         buttonCenterY - FAB_BUTTON_SIZE.roundToPx(),
-                        buttonsShownPercent
+                        buttonsShownPercent.value
                     )
 
                 layout(placeable.width, placeable.height) {
@@ -466,7 +478,7 @@ private fun AddExpenseButton(
                     )
                 }
             }
-            .alpha(buttonsShownPercent)
+            .fadeWith(buttonsShownPercent)
             .clickableNoIndication(rememberInteractionSource()) {
                 onAddExpense()
             }
@@ -505,7 +517,7 @@ private fun AddExpenseButton(
 
 @Composable
 private fun AddTransferButton(
-    buttonsShownPercent: Float,
+    buttonsShownPercent: State<Float>,
     fabStartX: Float,
     fabStartY: Float,
     buttonRightX: Float,
@@ -518,11 +530,11 @@ private fun AddTransferButton(
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
 
-                val x = lerp(fabStartX, buttonRightX, buttonsShownPercent)
+                val x = lerp(fabStartX, buttonRightX, buttonsShownPercent.value)
                 val y = lerp(
                     fabStartY,
                     sideButtonsY - FAB_BUTTON_SIZE.roundToPx(),
-                    buttonsShownPercent
+                    buttonsShownPercent.value
                 )
 
                 layout(placeable.width, placeable.height) {
@@ -552,7 +564,7 @@ private fun AddTransferButton(
                     )
                 }
             }
-            .alpha(buttonsShownPercent)
+            .fadeWith(buttonsShownPercent)
             .clickableNoIndication(rememberInteractionSource()) {
                 onAddTransfer()
             }
@@ -597,7 +609,7 @@ private fun AddTransferButton(
 private fun BoxWithConstraintsScope.FrostedTabsBar(
     hazeState: HazeState,
     tab: MainTab,
-    hiddenPercent: Float,
+    hiddenPercent: State<Float>,
     selectTab: (MainTab) -> Unit,
 ) {
     val hairline = FrostedHairline(
@@ -615,7 +627,11 @@ private fun BoxWithConstraintsScope.FrostedTabsBar(
             .fillMaxWidth()
             .align(Alignment.BottomCenter)
             .frostedPanel(state = hazeState, hairline = hairline, inspectionScrim = inspectionScrim)
-            .alpha(1f - hiddenPercent)
+            .graphicsLayer {
+                val shown = 1f - hiddenPercent.value
+                alpha = shown
+                clip = shown < 1f
+            }
             .navigationBarsPadding()
             .clickableNoIndication(rememberInteractionSource()) {
                 // consume click
@@ -679,4 +695,14 @@ private fun RowScope.Tab(
             )
         }
     }
+}
+
+/**
+ * `Modifier.alpha` driven by an animated [State], read in the draw layer so the animation frames
+ * never recompose; keeps `alpha`'s clipping semantics while partially transparent.
+ */
+private fun Modifier.fadeWith(alpha: State<Float>): Modifier = graphicsLayer {
+    val value = alpha.value
+    this.alpha = value
+    clip = value < 1f
 }
