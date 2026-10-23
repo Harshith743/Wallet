@@ -60,6 +60,7 @@ class AccountsViewModel @Inject constructor(
 ) : ComposeViewModel<AccountsState, AccountsEvent>() {
     private var baseCurrency by mutableStateOf("")
     private var currencySymbolText by mutableStateOf("")
+
     // Stored as immutable lists so uiState() hands out the same instance until the data changes
     private var accountsData by mutableStateOf<ImmutableList<AccountData>>(persistentListOf())
     private var accountRows by mutableStateOf<ImmutableList<AccountBreakdownUi>>(persistentListOf())
