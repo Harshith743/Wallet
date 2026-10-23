@@ -19,6 +19,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.utils.thenWhen
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
+import java.util.concurrent.ConcurrentHashMap
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -196,8 +197,35 @@ fun getCustomIconIdS(
     )?.iconId ?: defaultIcon
 }
 
+// Resource ids are constants for the life of the process, so a name/size pair resolves once
+// instead of through Resources.getIdentifier on every composition of every badge
+private val iconInfoCache = ConcurrentHashMap<String, IconInfo>()
+private val iconInfoMisses = ConcurrentHashMap.newKeySet<String>()
+
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun getCustomIconId(
+    context: Context,
+    iconName: String?,
+    size: String,
+): IconInfo? {
+    val name = iconName ?: return null
+    val key = "$size/$name"
+    return iconInfoCache[key] ?: resolveAndCacheIconId(key = key, context = context, iconName = name, size = size)
+}
+
+private fun resolveAndCacheIconId(
+    key: String,
+    context: Context,
+    iconName: String,
+    size: String,
+): IconInfo? {
+    if (iconInfoMisses.contains(key)) return null
+    val resolved = resolveCustomIconId(context = context, iconName = iconName, size = size)
+    if (resolved == null) iconInfoMisses.add(key) else iconInfoCache[key] = resolved
+    return resolved
+}
+
+private fun resolveCustomIconId(
     context: Context,
     iconName: String?,
     size: String,
