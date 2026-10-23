@@ -298,6 +298,30 @@ private fun BoxWithConstraintsScope.UI(
         val timeProvider = LocalTimeProvider.current
         val timeConverter = LocalTimeConverter.current
         val timeFormatter = LocalTimeFormatter.current
+        // Built here, not inside the list's content lambda, and only when their inputs change
+        val baseData = remember(baseCurrency, accounts, categories) {
+            AppBaseData(baseCurrency, accounts, categories)
+        }
+        val upcomingSection = remember(upcoming, upcomingIncome, upcomingExpenses, upcomingExpanded) {
+            LegacyDueSection(
+                trns = upcoming,
+                stats = IncomeExpensePair(
+                    income = upcomingIncome.toBigDecimal(),
+                    expense = upcomingExpenses.toBigDecimal()
+                ),
+                expanded = upcomingExpanded
+            )
+        }
+        val overdueSection = remember(overdue, overdueIncome, overdueExpenses, overdueExpanded) {
+            LegacyDueSection(
+                trns = overdue,
+                stats = IncomeExpensePair(
+                    income = overdueIncome.toBigDecimal(),
+                    expense = overdueExpenses.toBigDecimal()
+                ),
+                expanded = overdueExpanded
+            )
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -400,29 +424,11 @@ private fun BoxWithConstraintsScope.UI(
             )
 
             transactions(
-                baseData = AppBaseData(
-                    baseCurrency,
-                    accounts,
-                    categories
-                ),
-                upcoming = LegacyDueSection(
-                    trns = upcoming,
-                    stats = IncomeExpensePair(
-                        income = upcomingIncome.toBigDecimal(),
-                        expense = upcomingExpenses.toBigDecimal()
-                    ),
-                    expanded = upcomingExpanded
-                ),
+                baseData = baseData,
+                upcoming = upcomingSection,
                 setUpcomingExpanded = setUpcomingExpanded,
 
-                overdue = LegacyDueSection(
-                    trns = overdue,
-                    stats = IncomeExpensePair(
-                        income = overdueIncome.toBigDecimal(),
-                        expense = overdueExpenses.toBigDecimal()
-                    ),
-                    expanded = overdueExpanded
-                ),
+                overdue = overdueSection,
                 setOverdueExpanded = setOverdueExpanded,
 
                 history = history,
