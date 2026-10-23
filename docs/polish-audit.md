@@ -543,6 +543,33 @@ Before/after images of every re-recorded snapshot: `extra/polish-diffs/phase-a/i
 
 **Verification:** `:feature:credit-cards:testDebugUnitTest` (incl. new tests: failed payment keeps the sheet, toasts on success/delete/reorder, photoImporting reset, CvvMask), `:feature:accounts:testDebugUnitTest`, `verifyPaparazziDebug` for credit-cards, accounts and home, root `detekt`, `:app:assembleDebug`: all green at the last commit. The device checks (keyboard, toasts, TalkBack, header taps) are still to be done when the phone is attached.
 
+### Phase B: Compose runtime hot paths (2026-10-23, 11 commits on `fable-experiment`)
+
+| # | Commit | Items | Snapshots |
+|---|---|---|---|
+| 1 | `02968383` perf(credit-cards): remember callback holders, drop the per-card BoxWithConstraints | C1-07, C1-10 | unchanged |
+| 2 | `8347a1b4` perf(accounts): keyed account rows, immutable state lists | C1-08 | unchanged |
+| 3 | `14ba484d` perf(main): bottom bar animations read in layout and draw | C1-11 | none cover it |
+| 4 | `6b023082` perf(home): header expand state derived from the list, no per-scroll events | C1-03, C1-04, C1-19 | `Home Screen` re-recorded (see below) |
+| 5 | `6fa21492` perf(home): plain callbacks, cached shadow paint, remembered focus requester | C1-02, C1-15, C1-18 | unchanged |
+| 6 | `61ad942f` perf(legacy): cache custom icon lookups | C1-05 | unchanged |
+| 7 | `4cd5c687` perf(legacy): cache currencies, number and date formatters | C1-06 | unchanged |
+| 8 | `f6d7f4fd` perf(legacy): resolve a transaction's accounts once per row, hoist list holders | C1-16, C1-17 (clip kept) | unchanged |
+| 9 | `1c2befba` perf(home): commit a reload in two writes instead of eight | C1-09 | unchanged |
+| 10 | `0785f6b2` style: detekt formatting | | |
+| 11 | this document | | |
+
+**Closed:** C1-02, C1-03, C1-04, C1-05, C1-06, C1-07, C1-08, C1-09, C1-10, C1-11, C1-15, C1-16, C1-17 (except the list clip), C1-18, C1-19. **Deferred:** C1-12 (with the splash screen, Phase F), C1-13 (IME-synced legacy modals, Phase D).
+
+**Decisions and behaviour changes to know about**
+- Home "expanded" is now derived from the list position in the UI. Two side effects are fixes: a list resting on a later item at offset 0 no longer counts as "at the top", and the value is right from the first frame after a restored scroll position (the ViewModel used to start with `expanded = true`). The `Home Screen` snapshot changed because the preview had forced `expanded = false`; it now shows the real at-rest header (greeting instead of the mini balance row). Before/after: `extra/polish-diffs/phase-b/index.html`.
+- `HomeViewModel.reload` writes the header fields immediately (month chip, name, theme, hidden flags) and everything else in one snapshot after all queries, with the customer-journey cards last. The list, balance and due sections now appear together on every return to Home instead of trickling in.
+- The `TransactionsScreen` list keeps its rounded-top clip (replacing it with a shaped background would show scrolled cards in the two top corners).
+- Caches are process-wide and keyed by the current locale (currency display names, number symbols, date patterns), so an in-app language change still formats correctly; the icon-id cache stores misses too; unknown currency codes no longer throw on every row.
+- `Modifier.alpha` was replaced by `graphicsLayer` with `clip = alpha < 1f` to keep its clipping semantics.
+
+**Verification:** every touched module's unit tests (`shared/ui/core` time formatter tests included), `verifyPaparazziDebug` for credit-cards, accounts, home, transactions, categories, loans, reports, disclaimer and shared/ui/core (all unchanged except the declared Home re-record), root `detekt`: green at `0785f6b2`. Runtime numbers still need the phone (§6.1 commands plus `adb shell dumpsys gfxinfo com.wallet.debug` after a Home fling and after opening/closing the "+" menu, and Layout Inspector recomposition counts of `TransactionCard` during a header crossfade).
+
 ## 10. Before/after measurements
 
 | Measurement (same scripts as §2/§6) | Before (f7f0bea6) | After Phase A |
@@ -558,3 +585,18 @@ Before/after images of every re-recorded snapshot: `extra/polish-diffs/phase-a/i
 | `EXPLAIN QUERY PLAN` SCAN / SEARCH | 55 / 20 | unchanged (Phase C/E) |
 | Debug APK file / download size | 96.4 MB / 29.9 MB | unchanged (Phase F) |
 | Device numbers (cold start, jank, memory) | not measured (no device) | not measured (no device) |
+
+### Phase B (static; runtime numbers wait for the phone)
+
+| Measurement | Before Phase B | After Phase B |
+|---|---|---|
+| `then2`-built callbacks in `feature/*` | 8 (all in `HomeTab`) | 0 |
+| Animated values read in composition in `MainBottomBar` + `HomeHeader` (`.alpha`, `.rotate`, `.offset(y =`) | 5 | 0 (all in `graphicsLayer`/`offset {}`/`layout {}`) |
+| ViewModel events per Home scroll delta | 1 (+1 coroutine) | 0 |
+| State writes per Home reload | up to 8 separate | 2 (+1 for the journey cards) |
+| `BoxWithConstraints` in `feature/credit-cards` | 2 | 1 (the stack) |
+| Un-keyed `items(list)` in own modules | 1 | 0 (the remaining `items(count)` is an index-based swatch row) |
+| Per-row `Resources.getIdentifier` / `DecimalFormat(…)` / `DateTimeFormatter.ofPattern` on the hot paths (`ItemIcon`, `formatFIAT/Crypto`, `formatLocal`, `IvyTimeFormatter`) | every composition | once per key, cached |
+| Linear `accounts.find` per `TransactionCard` | 3 (+1 per click) | 2 |
+| Compose compiler unstable classes (credit-cards / accounts / home / main) | 20 / 1 / 2 / 1 | 20 / 1 / 2 / 1 (unchanged, as expected) |
+| Snapshots | 102 | 102 (Home re-recorded) |
