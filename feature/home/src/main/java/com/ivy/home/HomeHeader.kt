@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,7 +82,8 @@ internal fun HomeHeader(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        val percentExpanded by animateFloatAsState(
+        // Read only in draw lambdas below: an animation frame redraws, it does not recompose
+        val percentExpanded = animateFloatAsState(
             targetValue = if (expanded) 1f else 0f,
             animationSpec = springBounce(
                 stiffness = Spring.StiffnessLow
@@ -110,7 +114,7 @@ internal fun HomeHeader(
 
 @Composable
 private fun HeaderStickyRow(
-    percentExpanded: Float,
+    percentExpanded: State<Float>,
     name: String,
     period: TimePeriod,
     currency: String,
@@ -135,7 +139,7 @@ private fun HeaderStickyRow(
         ) {
             Text(
                 modifier = Modifier
-                    .alpha(percentExpanded)
+                    .graphicsLayer { alpha = percentExpanded.value }
                     .testTag("home_greeting_text"),
                 text = if (name.isNotNullOrBlank()) {
                     stringResource(
@@ -153,11 +157,13 @@ private fun HeaderStickyRow(
                 maxLines = 1,
             )
 
-            // Balance mini row
-            if (percentExpanded < 1f) {
+            // Balance mini row: composed only while it is at all visible (two recompositions per
+            // crossfade rather than one per frame), faded in the draw layer
+            val showMini by remember(percentExpanded) { derivedStateOf { percentExpanded.value < 1f } }
+            if (showMini) {
                 BalanceRowMini(
                     modifier = Modifier
-                        .alpha(alpha = 1f - percentExpanded)
+                        .graphicsLayer { alpha = 1f - percentExpanded.value }
                         .clickableNoIndication(rememberInteractionSource()) {
                             if (hideBalance) {
                                 onHiddenBalanceClick()

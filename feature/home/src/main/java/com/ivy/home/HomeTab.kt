@@ -12,15 +12,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -119,6 +116,11 @@ fun BoxWithConstraintsScope.HomeUi(
         initialFirstVisibleItemScrollOffset = ivyContext.transactionsListState
             ?.firstVisibleItemScrollOffset ?: 0
     )
+    // "At the top" is derived from the list itself: no event per scroll delta, and right from the
+    // first frame even when a scrolled position is restored
+    val expanded by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
     val homeHazeState = remember { HazeState() }
     val hazeStyle = frostedGlassStyle(background = UI.colors.pure, tint = UI.colors.pure)
     val headerHairline = rememberFrostedHairline(
@@ -155,7 +157,7 @@ fun BoxWithConstraintsScope.HomeUi(
                     .frostedPanel(state = homeHazeState, hairline = headerHairline, inspectionScrim = inspectionScrim)
                     .readFirst()
                     .statusBarsPadding(),
-                expanded = uiState.expanded,
+                expanded = expanded,
                 name = uiState.name,
                 period = uiState.period,
                 currency = baseCurrency,
@@ -187,9 +189,6 @@ fun BoxWithConstraintsScope.HomeUi(
                 contentPadding = PaddingValues(top = headerHeight),
                 hideBalance = uiState.hideBalance,
                 hideIncome = uiState.hideIncome,
-                onSetExpand = {
-                    onEvent(HomeEvent.SetExpanded(it))
-                },
                 balance = uiState.balance,
                 onOpenMoreMenu = {
                     setMoreMenuExpanded(true)
@@ -312,7 +311,6 @@ fun BoxWithConstraintsScope.HomeUi(
 fun HomeLazyColumn(
     hideBalance: Boolean,
     hideIncome: Boolean,
-    onSetExpand: (Boolean) -> Unit,
     listState: LazyListState,
     period: TimePeriod,
 
@@ -344,26 +342,12 @@ fun HomeLazyColumn(
 ) {
     val ivyContext = ivyWalletCtx()
 
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                onSetExpand(listState.firstVisibleItemScrollOffset == 0)
-                return super.onPostScroll(consumed, available, source)
-            }
-        }
-    }
-
     val timeProvider = LocalTimeProvider.current
     val timeConverter = LocalTimeConverter.current
     val timeFormatter = LocalTimeFormatter.current
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
             .testTag("home_lazy_column"),
         state = listState,
         contentPadding = contentPadding,
@@ -460,7 +444,6 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
                 period = TimePeriod(month = Month.monthsList().first(), year = 2023),
                 hideBalance = false,
                 hideIncome = false,
-                expanded = false,
                 shouldShowAccountSpecificColorInTransactions = false
             ),
             onEvent = {}
