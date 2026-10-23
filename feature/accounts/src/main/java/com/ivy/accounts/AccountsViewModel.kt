@@ -33,6 +33,7 @@ import com.ivy.wallet.ui.theme.toComposeColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -59,8 +60,9 @@ class AccountsViewModel @Inject constructor(
 ) : ComposeViewModel<AccountsState, AccountsEvent>() {
     private var baseCurrency by mutableStateOf("")
     private var currencySymbolText by mutableStateOf("")
-    private var accountsData by mutableStateOf(listOf<AccountData>())
-    private var accountRows by mutableStateOf(listOf<AccountBreakdownUi>())
+    // Stored as immutable lists so uiState() hands out the same instance until the data changes
+    private var accountsData by mutableStateOf<ImmutableList<AccountData>>(persistentListOf())
+    private var accountRows by mutableStateOf<ImmutableList<AccountBreakdownUi>>(persistentListOf())
     private var totalBalanceWithExcluded by mutableStateOf("")
     private var totalBalanceWithExcludedText by mutableStateOf("")
     private var totalBalanceWithoutExcluded by mutableStateOf("")
@@ -121,7 +123,7 @@ class AccountsViewModel @Inject constructor(
 
     @Composable
     private fun getAccountRows(): ImmutableList<AccountBreakdownUi> {
-        return accountRows.toImmutableList()
+        return accountRows
     }
 
     @Composable
@@ -141,7 +143,7 @@ class AccountsViewModel @Inject constructor(
 
     @Composable
     private fun getAccountsData(): ImmutableList<AccountData> {
-        return accountsData.toImmutableList()
+        return accountsData
     }
 
     @Composable
@@ -250,7 +252,7 @@ class AccountsViewModel @Inject constructor(
 
         baseCurrency = baseCurrencyCode
         currencySymbolText = currencySymbol(baseCurrencyCode)
-        accountsData = accountsDataList
+        accountsData = accountsDataList.toImmutableList()
         accountRows = accountsDataList.map { data ->
             val code = data.account.asset.code
             AccountBreakdownUi(
@@ -260,7 +262,7 @@ class AccountsViewModel @Inject constructor(
                 balanceText = currencySymbol(code) + data.balance.format(code),
                 excluded = !data.account.includeInBalance,
             )
-        }
+        }.toImmutableList()
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedFormatted = totalBalanceWithExcludedAccounts.format(baseCurrencyCode)
         totalBalanceWithExcludedText = context.getString(

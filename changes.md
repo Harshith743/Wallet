@@ -84,3 +84,4 @@ Branching: development happens on `dev`; `main` stays stable and receives merges
 - Detekt formatting fixes for the Phase A commits (a blank line before a commented declaration, a wrapped argument list, a `const val`).
 - `docs/polish-audit.md` §9/§10 filled in for Phase A (commit list, items closed/deferred, snapshot re-records with reasons, deviations, before/after measurements).
 - Credit cards segment: the navigation and callback holders handed to the card stack are now remembered, so a reveal, select or drawer toggle recomposes only the card concerned instead of every card face; each card no longer runs its own measure pass to learn its reveal distance (the stack passes it down) (audit C1-07, C1-10). Snapshots unchanged.
+- Accounts list rows are keyed by account id (stable identity across reloads) and the ViewModel stores its row lists as immutable lists once instead of copying them on every state read (audit C1-08). Snapshots unchanged.

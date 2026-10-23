@@ -214,7 +214,7 @@ private fun BoxWithConstraintsScope.UI(
                 }
             }
             when (segment) {
-                AccountsSegment.ACCOUNTS -> items(state.accountsData) {
+                AccountsSegment.ACCOUNTS -> items(state.accountsData, key = { it.account.id.value }) {
                     Spacer(Modifier.height(16.dp))
                     AccountCard(
                         baseCurrency = state.baseCurrency,
