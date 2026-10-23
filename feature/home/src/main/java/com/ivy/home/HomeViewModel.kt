@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
@@ -29,8 +30,6 @@ import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toUTCCloseTimeRange
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.datamodel.Settings
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
@@ -54,7 +53,6 @@ import com.ivy.wallet.domain.action.viewmodel.home.UpdateCategoriesCacheAct
 import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
-import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -258,13 +256,15 @@ class HomeViewModel @Inject constructor(
     }
 
     // -----------------------------------------------------------------------------------
+    @Suppress("LongMethod")
     private suspend fun reload(
         timePeriod: TimePeriod = ivyContext.selectedPeriod
-    ) = suspend {
+    ) {
         val settings = settingsAct(Unit)
         val hideBalance = shouldHideBalanceAct(Unit)
         val hideIncome = shouldHideIncomeAct(Unit)
 
+        // Written right away so the month chip, name and theme react before the queries run
         currentTheme = settings.theme
         name = settings.name
         period = timePeriod
@@ -274,124 +274,58 @@ class HomeViewModel @Inject constructor(
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
 
-        Pair(
-            settings,
-            period.toRange(
-                startDateOfMonth = ivyContext.startDayOfMonth,
-                timeConverter = timeConverter,
-                timeProvider = timeProvider
-            ).toUTCCloseTimeRange()
+        val timeRange = timePeriod.toRange(
+            startDateOfMonth = ivyContext.startDayOfMonth,
+            timeConverter = timeConverter,
+            timeProvider = timeProvider
+        ).toUTCCloseTimeRange()
+        val baseCurrency = settings.baseCurrency
+
+        // The account/category caches are refreshed before the UI sees rows that read them
+        val accounts = updateAccCacheAct(accountsAct(Unit))
+        val categories = updateCategoriesCacheAct(categoryRepository.findAll())
+        val incomeExpense = calcIncomeExpenseAct(
+            CalcIncomeExpenseAct.Input(baseCurrency = baseCurrency, accounts = accounts, range = timeRange)
         )
-    } then ::loadAppBaseData then ::loadIncomeExpenseBalance then
-            ::loadBuffer then ::loadTrnHistory then
-            ::loadDueTrns thenInvokeAfter ::loadCustomerJourney
+        val balanceAmount = calcWalletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = baseCurrency))
+        val bufferDiff = calcBufferDiffAct(
+            CalcBufferDiffAct.Input(balance = balanceAmount, buffer = settings.bufferAmount)
+        )
+        val historyItems = historyWithDateDivsAct(
+            HistoryWithDateDivsAct.Input(range = timeRange, baseCurrency = baseCurrency)
+        )
+        val upcomingResult = upcomingAct(UpcomingAct.Input(baseCurrency = baseCurrency, range = timeRange))
+        val overdueResult = overdueAct(OverdueAct.Input(baseCurrency = baseCurrency, toRange = timeRange.to))
 
-    private suspend fun loadAppBaseData(
-        input: Pair<Settings, ClosedTimeRange>
-    ): Triple<Settings, ClosedTimeRange, List<Account>> =
-        suspend {} then accountsAct then updateAccCacheAct then { accounts ->
-            accounts
-        } then { accounts ->
-            val retrievedCategories = categoryRepository.findAll()
-            val categories = updateCategoriesCacheAct(retrievedCategories)
-            accounts to categories
-        } thenInvokeAfter { (accounts, categories) ->
-            val (settings, timeRange) = input
-
+        // One snapshot: the list, balance, buffer and due sections change together instead of
+        // in six separate writes (each of which re-laid the whole screen out)
+        Snapshot.withMutableSnapshot {
             baseData = AppBaseData(
-                baseCurrency = settings.baseCurrency,
+                baseCurrency = baseCurrency,
                 categories = categories.toImmutableList(),
                 accounts = accounts.toImmutableList()
             )
-
-            Triple(settings, timeRange, accounts)
+            balance = balanceAmount
+            stats = incomeExpense
+            buffer = BufferInfo(amount = settings.bufferAmount, bufferDiff = bufferDiff)
+            history = historyItems
+            upcoming = LegacyDueSection(
+                trns = with(transactionMapper) {
+                    upcomingResult.upcomingTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+                },
+                stats = upcomingResult.upcoming,
+                expanded = upcoming.expanded
+            )
+            overdue = LegacyDueSection(
+                trns = with(transactionMapper) {
+                    overdueResult.overdueTrns.map { it.toEntity().toLegacyDomain() }.toImmutableList()
+                },
+                stats = overdueResult.overdue,
+                expanded = overdue.expanded
+            )
         }
 
-    private suspend fun loadIncomeExpenseBalance(
-        input: Triple<Settings, ClosedTimeRange, List<Account>>
-    ): Triple<Settings, ClosedTimeRange, BigDecimal> {
-        val (settings, timeRange, accounts) = input
-
-        val incomeExpense = calcIncomeExpenseAct(
-            CalcIncomeExpenseAct.Input(
-                baseCurrency = settings.baseCurrency,
-                accounts = accounts,
-                range = timeRange
-            )
-        )
-
-        val balanceAmount = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(baseCurrency = settings.baseCurrency)
-        )
-
-        balance = balanceAmount
-        stats = incomeExpense
-
-        return Triple(settings, timeRange, balanceAmount)
-    }
-
-    private suspend fun loadBuffer(
-        input: Triple<Settings, ClosedTimeRange, BigDecimal>
-    ): Pair<String, ClosedTimeRange> {
-        val (settings, timeRange, balance) = input
-
-        buffer = BufferInfo(
-            amount = settings.bufferAmount,
-            bufferDiff = calcBufferDiffAct(
-                CalcBufferDiffAct.Input(
-                    balance = balance,
-                    buffer = settings.bufferAmount
-                )
-            )
-        )
-
-        return settings.baseCurrency to timeRange
-    }
-
-    private suspend fun loadTrnHistory(
-        input: Pair<String, ClosedTimeRange>
-    ): Pair<String, ClosedTimeRange> {
-        val (baseCurrency, timeRange) = input
-
-        history = historyWithDateDivsAct(
-            HistoryWithDateDivsAct.Input(
-                range = timeRange,
-                baseCurrency = baseCurrency
-            )
-        )
-
-        return baseCurrency to timeRange
-    }
-
-    private suspend fun loadDueTrns(
-        input: Pair<String, ClosedTimeRange>
-    ): Unit = suspend {
-        UpcomingAct.Input(baseCurrency = input.first, range = input.second)
-    } then upcomingAct then { result ->
-        upcoming = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.upcomingTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.upcoming,
-            expanded = upcoming.expanded
-        )
-    } then {
-        OverdueAct.Input(baseCurrency = input.first, toRange = input.second.to)
-    } then overdueAct thenInvokeAfter { result ->
-        overdue = LegacyDueSection(
-            trns = with(transactionMapper) {
-                result.overdueTrns.map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            },
-            stats = result.overdue,
-            expanded = overdue.expanded
-        )
-    }
-
-    private suspend fun loadCustomerJourney(unit: Unit) {
+        // Two COUNT queries on the io thread; written last so they never hold the list back
         customerJourneyCards = ioThread {
             customerJourneyLogic.loadCards().toImmutableList()
         }
