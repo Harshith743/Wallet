@@ -12,6 +12,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 class IvyTimeFormatter @Inject constructor(
@@ -42,9 +44,7 @@ class IvyTimeFormatter @Inject constructor(
                 append(localeTimeFormat())
             }
         }
-        val formatted = dateTime.format(
-            DateTimeFormatter.ofPattern(pattern, devicePreferences.locale())
-        )
+        val formatted = dateTime.format(formatter(pattern, devicePreferences.locale()))
         val prefix = when (relativeDay) {
             RelativeDay.Yesterday -> resourceProvider.getString(R.string.yesterday)
             RelativeDay.Today -> resourceProvider.getString(R.string.today)
@@ -60,8 +60,12 @@ class IvyTimeFormatter @Inject constructor(
     }
 
     override fun LocalTime.format(): String = this.format(
-        DateTimeFormatter.ofPattern(localeTimeFormat(), devicePreferences.locale())
+        formatter(localeTimeFormat(), devicePreferences.locale())
     )
+
+    // DateTimeFormatter is immutable and thread-safe; parsing a pattern per call is what cost
+    private fun formatter(pattern: String, locale: Locale): DateTimeFormatter =
+        formatters.getOrPut(pattern to locale) { DateTimeFormatter.ofPattern(pattern, locale) }
 
     private fun localeTimeFormat(): String = if (devicePreferences.is24HourFormat()) {
         "HH:mm"
@@ -92,5 +96,9 @@ class IvyTimeFormatter @Inject constructor(
 
     enum class RelativeDay {
         Yesterday, Today, Tomorrow,
+    }
+
+    private companion object {
+        val formatters = ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
     }
 }

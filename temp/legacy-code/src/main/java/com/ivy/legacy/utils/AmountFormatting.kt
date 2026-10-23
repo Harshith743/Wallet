@@ -3,6 +3,7 @@ package com.ivy.legacy.utils
 import com.ivy.wallet.domain.data.IvyCurrency
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.truncate
@@ -10,6 +11,25 @@ import kotlin.math.truncate
 const val MILLION = 1000000
 const val N_100K = 100000
 const val THOUSAND = 1000
+
+private const val FiatPattern = "#,##0.00"
+private const val CryptoPattern = "###,###,##0.000000000"
+
+/** A [DecimalFormat] is neither thread-safe nor locale-proof, so each thread keeps one per locale. */
+private class LocaleFormat(val locale: Locale, val format: DecimalFormat)
+
+private val fiatFormat = ThreadLocal<LocaleFormat>()
+private val cryptoFormat = ThreadLocal<LocaleFormat>()
+
+private fun ThreadLocal<LocaleFormat>.forCurrentLocale(pattern: String): DecimalFormat {
+    // The category DecimalFormat(pattern) itself reads its symbols from
+    val locale = Locale.getDefault(Locale.Category.FORMAT)
+    val cached = get()
+    if (cached != null && cached.locale == locale) return cached.format
+    val fresh = DecimalFormat(pattern)
+    set(LocaleFormat(locale, fresh))
+    return fresh
+}
 
 fun String.amountToDoubleOrNull(): Double? {
     return this.normalizeAmount().toDoubleOrNull()
@@ -73,9 +93,7 @@ fun Double.format(currency: IvyCurrency?): String {
 }
 
 fun Double.formatCrypto(): String {
-    val pattern = "###,###,##0.${"0".repeat(9)}"
-    val format = DecimalFormat(pattern)
-    val numberStringWithZeros = format.format(this)
+    val numberStringWithZeros = cryptoFormat.forCurrentLocale(CryptoPattern).format(this)
 
     var lastTrailingZeroIndex: Int? = null
     for (i in numberStringWithZeros.lastIndex.downTo(0)) {
@@ -93,7 +111,7 @@ fun Double.formatCrypto(): String {
     }
 }
 
-private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
+private fun Double.formatFIAT(): String = fiatFormat.forCurrentLocale(FiatPattern).format(this)
 
 fun shortenAmount(amount: Double): String {
     return when {

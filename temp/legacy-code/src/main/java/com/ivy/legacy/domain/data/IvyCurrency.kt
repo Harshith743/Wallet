@@ -3,6 +3,9 @@ package com.ivy.wallet.domain.data
 import android.icu.util.Currency
 import androidx.compose.runtime.Immutable
 import com.ivy.legacy.utils.getDefaultFIATCurrency
+import java.util.Locale
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 data class IvyCurrency(
@@ -194,9 +197,17 @@ data class IvyCurrency(
                 .plus(CRYPTO)
         }
 
+        // Resolved once per code and locale (the name is the locale's display name); unknown
+        // codes are cached too, since they used to throw on every row that showed them
+        private val fromCodeCache = ConcurrentHashMap<Pair<String, Locale>, Optional<IvyCurrency>>()
+
         fun fromCode(code: String): IvyCurrency? {
             if (code.isBlank()) return null
+            val key = code to Locale.getDefault()
+            return fromCodeCache.getOrPut(key) { Optional.ofNullable(resolveFromCode(code)) }.orElse(null)
+        }
 
+        private fun resolveFromCode(code: String): IvyCurrency? {
             val crypto = CRYPTO.find { it.code == code }
             if (crypto != null) {
                 return crypto
